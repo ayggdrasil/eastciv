@@ -40,7 +40,7 @@ export function initHelp() {
       </section>`).join("")}</div>
     <p class="help-foot">모든 숫자는 공개 데이터로 거슬러 올라갑니다: 출처는 <b>연감</b>에 있습니다.
       The link in the address bar always reopens this exact view.
-      화면 코드는 Andrej Karpathy의 <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a>(MIT)를 바탕으로 합니다. 소스: <a href="eastciv-source.zip" download>eastciv-source.zip</a>.</p>`;
+      화면 코드는 Andrej Karpathy의 <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a>를 바탕으로 하며, MIT 라이선스(Copyright © 2026 Andrej Karpathy)를 따릅니다. 소스: <a href="https://github.com/ayggdrasil/eastciv" target="_blank" rel="noopener">github.com/ayggdrasil/eastciv</a>.</p>`;
 
   const close = () => {
     if (modal.hidden) return;

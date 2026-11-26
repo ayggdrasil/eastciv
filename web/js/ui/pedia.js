@@ -31,7 +31,8 @@ export function initPedia(data) {
       <p>한국·북한·중국·일본·러시아·몽골을 전략 게임처럼 그린 실제 지도입니다. 지어낸 것은 없습니다: 모든 타일과 도시와 숫자는
       공개 데이터에서 왔고, <i>출처</i>에 파일 단위로 적혀 있습니다. 미국을 같은 방식으로 그린 Andrej Karpathy의
       <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a>(MIT 라이선스)의 화면 코드를 바탕으로,
-      데이터 파이프라인을 이 지역에 맞게 새로 만들었습니다.</p>
+      데이터 파이프라인을 이 지역에 맞게 새로 만들었습니다. 코드는 Andrej Karpathy의 MIT 라이선스(Copyright © 2026 Andrej Karpathy)를
+      따르고, 소스는 <a href="https://github.com/ayggdrasil/eastciv" target="_blank" rel="noopener">github.com/ayggdrasil/eastciv</a>에 있습니다.</p>
       <h4>만든 방법</h4>
       <p>여섯 나라를 알베르스 정적 원추 도법(중앙 경선 동경 105°, 표준 위선 25°N·65°N)으로 펼치고 ${g.cols}×${g.rows}개의
       육각형으로 잘랐습니다. 육각형 하나는 모서리에서 모서리까지 ${g.radius * 2} km(약 ${Math.round(1.5 * Math.sqrt(3) * g.radius * g.radius).toLocaleString()} km²)입니다.

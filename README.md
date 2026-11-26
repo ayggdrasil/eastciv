@@ -3,7 +3,7 @@
 ![여섯 나라를 4X 전략 게임 지도처럼 그린 육각형 지형, 도시 배너, 렌즈 막대](docs/images/hero.png)
 
 한국·북한·중국·일본·러시아·몽골을 문명(Civilization) 같은 턴제 전략 게임 지도로 그린 **시각화**입니다(게임이 아닙니다).
-Andrej Karpathy의 [usaciv](https://karpathy.ai/usaciv)(미국판, MIT 라이선스)의 화면 코드를 바탕으로, 데이터
+Andrej Karpathy의 [usaciv](https://karpathy.ai/usaciv)(미국판, MIT 라이선스, © 2026 Andrej Karpathy)의 화면 코드를 바탕으로, 데이터
 파이프라인을 이 지역에 맞게 새로 만들고 화면을 한국어로 옮겼습니다. 지어낸 숫자는 없습니다: 모든 타일·도시·숫자는 공개
 데이터에서 왔고, 앱 안의 **연감**에 파일 단위(주소, 날짜, sha256)로 적혀 있습니다.
 
@@ -93,7 +93,12 @@ tools/        devserver.py: 캐시 없는 개발 서버
 
 `web/dev/`의 미술 갤러리와 예고편 제작기는 미국판 그대로라 이 데이터로는 맞지 않는다(배포 묶음에서 빠진다).
 
-## 라이선스와 감사
+## 라이선스
 
-코드는 MIT(`LICENSE`, 원저작자 Andrej Karpathy의 usaciv 포함). 데이터는 각 출처의 라이선스를 따른다(대부분 CC BY 4.0,
-퍼블릭 도메인, CC0). 화면의 모든 그림·아이콘은 코드로 그린 것이며 어떤 게임 회사와도 관계가 없다.
+**MIT License — Copyright (c) 2026 Andrej Karpathy.** [`LICENSE`](LICENSE)는 원저작자 Andrej Karpathy의
+[usaciv](https://karpathy.ai/usaciv) 라이선스 원문 그대로입니다. 이 저장소는 usaciv의 파생물로, 화면 코드(`web/js`, `web/css`)와
+파이프라인 골격(`pipeline/core`, 명령줄 도구)은 usaciv에서 왔고 그 라이선스를 따릅니다. 이 지역에 맞춘 출처·빌더와 한국어
+번역도 같은 MIT 라이선스로 배포합니다.
+
+라이선스는 코드에만 적용됩니다. 데이터는 각 출처의 라이선스를 따릅니다(대부분 CC BY 4.0, 퍼블릭 도메인, CC0: 위 표와 앱의
+연감 참조). 화면의 모든 그림·아이콘은 코드로 그린 것이며 어떤 게임 회사와도 관계가 없습니다.
