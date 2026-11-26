@@ -15,7 +15,7 @@ Andrej Karpathy의 [usaciv](https://karpathy.ai/usaciv)(미국판, MIT 라이선
 uv run python -m pipeline serve        # http://127.0.0.1:8765
 ```
 
-빌드된 데이터(`web/data/`, 약 9 MB)가 들어 있어 이것만으로 열립니다. `web/`은 그대로 정적 호스팅에 올릴 수 있습니다.
+빌드된 데이터(`web/data/`, 약 7 MB)가 들어 있어 이것만으로 열립니다. `web/`은 그대로 정적 호스팅에 올릴 수 있습니다.
 배포용 묶음은 `uv run python -m pipeline package` → `eastciv.zip`.
 
 원본에서 데이터를 다시 만들려면:
