@@ -1,6 +1,8 @@
 // The maps this site shows. Every eastciv region keeps its data in data/<id>/ (built by the pipeline with
 // --region <id>); the US map is Andrej Karpathy's original usaciv, served unchanged from us/.
-// The region is picked by `r` in the URL (#r=europe or ?r=europe); switching reloads the page with the new data.
+// Each region also has its own page (<id>.html, made by tools/region_pages.py: index.html with data-region set), and
+// switching goes to that page: some hosts (claude.ai artifacts) refuse to reload a page, but open another one fine.
+// `r` in the URL (#r=europe or ?r=europe) still picks the region on index.html, for old links.
 
 export const REGIONS = [
   { id: "neasia", name: "동북아시아", short: "동북아", emblem: "☯", countries: "한국 · 북한 · 중국 · 일본 · 러시아 · 몽골" },
@@ -17,31 +19,25 @@ function readR(s) {
   return new URLSearchParams(String(s || "").replace(/^[#?]/, "")).get("r");
 }
 
-/** The eastciv region named in the URL (unknown or the US → the default). */
+/** The eastciv region of this page (<html data-region>), else named in the URL (unknown or the US → the default). */
 export function currentRegionId() {
-  const id = readR(location.hash) || readR(location.search) || DEFAULT_REGION;
+  const id = document.documentElement.dataset.region || readR(location.hash) || readR(location.search) || DEFAULT_REGION;
   return REGIONS.some((r) => r.id === id && !r.href) ? id : DEFAULT_REGION;
+}
+
+/** The page that shows a region. */
+export function regionPage(id) {
+  const r = REGIONS.find((x) => x.id === id);
+  return r?.href || `${id}.html`;
 }
 
 export const REGION = currentRegionId();
 export const REGION_INFO = REGIONS.find((r) => r.id === REGION);
 
-/** Go to another region: the US map is a separate page; eastciv regions reload this page with their data. */
+/** Go to another region's page (a plain navigation, never a reload). */
 export function switchRegion(id) {
-  const r = REGIONS.find((x) => x.id === id);
-  if (!r) return;
-  if (r.href) {
-    location.href = r.href;
-    return;
-  }
-  if (id === REGION) return;
-  const hash = id === DEFAULT_REGION ? "" : `#r=${id}`;
-  try {
-    history.replaceState(null, "", location.pathname + location.search.replace(/([?&])r=[^&]*&?/, "$1").replace(/[?&]$/, "") + hash);
-  } catch {
-    location.hash = hash;
-  }
-  location.reload();
+  if (!REGIONS.some((x) => x.id === id) || id === REGION) return;
+  location.href = regionPage(id);
 }
 
 /** The region picker: a popover under the brand in the top bar. */
