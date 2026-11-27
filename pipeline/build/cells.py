@@ -52,6 +52,8 @@ def build() -> None:
     if not LEGACY_RAW:
         rz = np.load(INTERIM / "_world_raster.npz")
         prov_r, km = rz["prov"], float(rz["km"])
+        if "land" not in rz:
+            raise SystemExit("_world_raster.npz has no land raster: rebuild world first")
         rr, cc = np.nonzero(prov_r)
         pc = npgeo.cell_at(grid, (cc + 0.5) * km, (rr + 0.5) * km)
         ok = pc >= 0
@@ -84,6 +86,47 @@ def build() -> None:
             arr[j] += arr[i]
             arr[i] = 0.0
     print(f"    {moved / 1e6:.1f} M people moved from water hexes to the neighbouring land hex")
+    # Province totals. Later maps sum the grids by province outline (the 2 km raster) instead of by hex owner, so a city
+    # across a river from another country's capital (Brazzaville, facing Kinshasa in the same 30 km hex) keeps its people.
+    prov_tot = {}
+    if not LEGACY_RAW:
+        land_r = rz["land"]
+        P = len(w["provinces"])
+        owner_arr = np.asarray(owner)
+
+        def to_provinces(arr, west, north, px):
+            out = np.zeros(P)
+            for r0 in range(0, arr.shape[0], 300):
+                block = arr[r0:r0 + 300]
+                lon, lat = npgeo.lonlat_grid(west, north - r0 * px, px, block.shape)
+                v = np.nan_to_num(block.ravel().astype(np.float64))
+                ok = v != 0
+                x, y = npgeo.project(proj, lon.ravel()[ok], lat.ravel()[ok])
+                v = v[ok]
+                c, r = np.floor(x / km).astype(int), np.floor(y / km).astype(int)
+                inr = (c >= 0) & (c < prov_r.shape[1]) & (r >= 0) & (r < prov_r.shape[0])
+                k = np.full(len(v), -1)
+                lnd = np.zeros(len(v), dtype=np.uint8)
+                k[inr] = prov_r[r[inr], c[inr]].astype(int) - 1
+                lnd[inr] = land_r[r[inr], c[inr]]
+                cell = npgeo.cell_at(grid, x, y)
+                has = cell >= 0
+                own = np.full(len(v), -1)
+                own[has] = owner_arr[cell[has]]
+                # a pixel centre between outlines (coast, gaps) goes with its hex, unless it lies on foreign land
+                miss = (k < 0) & (lnd != 1)
+                k[miss] = own[miss]
+                # ... and one in the sea off a water hex with the province whose coast fills that hex
+                sea = (k < 0) & (lnd == 0) & has
+                if coast_prov is not None:
+                    k[sea] = coast_prov[cell[sea]]
+                good = k >= 0
+                out += np.bincount(k[good], weights=v[good], minlength=P)
+            return out
+
+        for name, arr, z in (("pop", "pop2025", pz), ("pop2015", "pop2015", pz), ("gdp", "gdp", kz), ("gdp_base", "gdp_base", kz)):
+            prov_tot[name] = [round(float(v)) for v in to_provinces(z[arr], float(z["west"]), float(z["north"]), float(z["px"]))]
+        print(f"    by province outline: population {sum(prov_tot['pop']) / 1e9:.3f} bn, GDP {sum(prov_tot['gdp']) / 1e12:.2f} T")
     ours = owner >= 0
     print(f"    population on our hexes {pop[ours].sum() / 1e9:.3f} bn (2015: {pop15[ours].sum() / 1e9:.3f} bn); "
           f"GDP {gdp[ours].sum() / 1e12:.2f} T int$ ({kg['year']}), {gdp0[ours].sum() / 1e12:.2f} T ({kg['base_year']})")
@@ -102,4 +145,5 @@ def build() -> None:
         "gdp": [round(float(v)) for v in gdp], "gdp_base": [round(float(v)) for v in gdp0],
         "land_km2": [round(area * f, 1) for f in w["land_frac"]],
         "year": kg["year"], "base_year": kg["base_year"], "pop_years": [2015, 2025], "npz": str(path),
+        "provinces": prov_tot or None,
     })

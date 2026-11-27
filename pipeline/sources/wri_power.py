@@ -4,7 +4,7 @@ import csv
 import io
 import zipfile
 
-from ..core.region import ADM0_ALIASES, ISO3, wrap_lon
+from ..core.region import ADM0_ALIASES, CODE_ALIASES, ISO3, wrap_lon
 from ..core.source import Source, SourceInfo
 
 URL = "https://wri-dataportal-prod.s3.amazonaws.com/manual/global_power_plant_database_v_1_3.zip"
@@ -33,7 +33,7 @@ class WriPower(Source):
             name = next(n for n in z.namelist() if n.endswith("global_power_plant_database.csv"))
             with z.open(name) as f:
                 for r in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8")):
-                    iso = ADM0_ALIASES.get(r["country"], r["country"])
+                    iso = ADM0_ALIASES.get(r["country"], CODE_ALIASES.get(r["country"], r["country"]))
                     if iso not in ISO3:
                         continue
                     try:

@@ -30,6 +30,10 @@ BY_ISO3 = {c["iso3"]: c for c in COUNTRIES}
 ADM0_ALIASES: dict = getattr(_p, "ADM0_ALIASES", {})
 EXTRA_ECONOMIES: list = getattr(_p, "EXTRA_ECONOMIES", [])
 WB_CODES: dict = getattr(_p, "WB_CODES", {})
+IMF_CODES: dict = getattr(_p, "IMF_CODES", {})
+# Codes other datasets use for our map units (UN WUP, DOSE, WRI): XKX → KOS, SSD → SDS, ESH → SAH ...
+CODE_ALIASES: dict = {**{v: k for k, v in WB_CODES.items() if v}, **getattr(_p, "CODE_ALIASES", {})}
+WIKIDATA_QIDS: dict = getattr(_p, "WIKIDATA_QIDS", {})
 PROVINCE_COUNTRY: dict = getattr(_p, "PROVINCE_COUNTRY", {})
 EXCLUDE: set = getattr(_p, "EXCLUDE", set())
 FOREIGN_PROVINCES: set = getattr(_p, "FOREIGN_PROVINCES", set())  # excluded provinces whose land is drawn foreign

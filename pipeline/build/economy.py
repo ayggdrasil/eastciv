@@ -131,6 +131,10 @@ def ko_clean(s: str, iso3: str = "CHN") -> str:
         return s[:-1]
     if iso3 in ("BGD", "LKA", "MMR") and s.endswith("구") and len(s) > 2:
         return s[:-1].strip()
+    if iso3 in ("TUR", "COD") and s.endswith("주") and len(s) > 2:
+        return s[:-1].strip()
+    if s.endswith(" 토후국"):
+        return s[:-4]
     if iso3 not in ("CHN", "JPN", "KOR", "PRK"):
         return s
     for suf in ("특별자치시", "특별시", "광역시", "직할시"):
@@ -278,6 +282,10 @@ def build() -> None:
         a["y"] += grid.center(*grid.col_row(i))[1]
         for key in pct:
             a["pct_" + key] += pct[key][i]
+    pt = cells.get("provinces")
+    if pt:  # later maps: totals by province outline (build/cells.py), not by hex owner
+        for k in range(P):
+            agg[k]["pop"], agg[k]["pop15"], agg[k]["gdp"] = pt["pop"][k], pt["pop2015"][k], pt["gdp"][k]
     for lst, name in ((unis, "science"), (muse, "culture")):
         for it, x, y, c in lst:
             if c >= 0 and owner[c] >= 0:

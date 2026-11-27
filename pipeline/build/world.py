@@ -533,7 +533,7 @@ def build() -> None:
     }
     write_web("world.json", world)
     from ..core.paths import INTERIM
-    np.savez_compressed(INTERIM / "_world_raster.npz", prov=prov_r.astype(np.int16), km=RASTER_KM)
+    np.savez_compressed(INTERIM / "_world_raster.npz", prov=prov_r.astype(np.int16), land=land_r.astype(np.uint8), km=RASTER_KM)
     save_interim("_world", {
         "grid": grid.to_dict(), "projection": proj.to_dict(), "owner": owner, "water": water, "cover": cover, "pct": pct,
         "extra_pct": extra, "land_frac": land_frac, "elev": elev, "relief": relief, "elev_max": elev_max,

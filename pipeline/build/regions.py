@@ -45,6 +45,17 @@ KO_FIX = {
     ("BEL", "Luxembourg"): "뤽상부르주",
     ("IND", "Dadra and Nagar Haveli and Daman and Diu"): "다드라 나가르하벨리 다만 디우",
     ("IND", "Andaman and Nicobar"): "안다만 니코바르 제도",
+    ("YEM", "Sana'a"): "사나주",
+    ("SAH", "Western Sahara"): "서사하라",
+    ("SLE", "Western"): "서부 지역",
+    ("COD", "Orientale"): "오리앙탈",
+    ("ETH", "Southern Nations, Nationalities and Peoples"): "남부 민족주",
+    # Madagascar: Natural Earth gives several regions the name of their former province
+    ("MDG", "Analanjirofo"): "아날란지로포", ("MDG", "Atsinanana"): "아치나나나", ("MDG", "Alaotra-Mangoro"): "알라오트라망고로",
+    ("MDG", "Analamanga"): "아날라망가", ("MDG", "Bongolava"): "봉골라바", ("MDG", "Vakinankaratra"): "바키난카라트라",
+    ("MDG", "Itasy"): "이타시", ("MDG", "Amoron'i Mania"): "아모로니마니아", ("MDG", "Haute Matsiatra"): "오트마치아트라",
+    ("YEM", "Amanat Al Asimah"): "사나",
+    ("OMN", "Al Batnah North"): "북바티나",
     # Natural Earth names three Vietnamese provinces after their regions (the ISO codes give them away).
     ("VNM", "Đông Nam Bộ"): "동나이성",
     ("VNM", "Đông Bắc"): "박깐성",
@@ -69,7 +80,8 @@ SUFFIXES = ["특별자치도", "특별자치시", "특별시", "광역시", "직
 # "리아우 제도" its 도), plus each country's own province word.
 OTHER_SUFFIXES = [" 지방", " 지역", " 구", " 현", " 주", " 자치주"]
 COUNTRY_SUFFIX = {"VNM": ["성"], "LKA": ["주"], "UKR": ["주"], "BLR": ["주"], "PRT": ["현"], "CYP": ["구"], "MDA": ["구"], "SRB": ["구"],
-                  "HRV": ["주"], "BEL": ["주"], "MMR": [" 구"]}
+                  "HRV": ["주"], "BEL": ["주"], "MMR": [" 구"],
+                  "ARE": [" 토후국"], "ISR": ["구"], "MAR": [" 지방"], "MDG": [" 지방"], "MWI": [" 현"], "UGA": [" 구"]}
 
 
 def short_ko(iso3: str, name_ko: str) -> str:
@@ -118,7 +130,9 @@ def _slug(s: str) -> str:
 
 # Natural Earth labels two newer Afghan provinces with the names of the ones they were split from (2004): told apart by
 # their label latitude.
-SPLIT_FIX = {("AFG", "Uruzgan", 33.8): ("Daykundi", "다이쿤디", "AF-DAY"), ("AFG", "Parwan", 35.3): ("Panjshir", "판지시르", "AF-PAN")}
+SPLIT_FIX = {("AFG", "Uruzgan", 33.8): ("Daykundi", "다이쿤디", "AF-DAY"), ("AFG", "Parwan", 35.3): ("Panjshir", "판지시르", "AF-PAN"),
+             # Mozambique: the province and the capital city are both "Maputo" (and share an ISO code)
+             ("MOZ", "Maputo", -25.6): ("Maputo Province", "마푸투주", "MZ-L"), ("MOZ", "Maputo", -25.9): ("Maputo City", "마푸투", "MZ-MPM")}
 
 
 def load_provinces(ne: dict) -> list[dict]:

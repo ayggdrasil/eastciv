@@ -2,7 +2,7 @@
 
 import csv
 
-from ..core.region import ISO3
+from ..core.region import CODE_ALIASES, ISO3
 from ..core.source import Source, SourceInfo
 
 URL = "https://zenodo.org/records/20035157/files/DOSE_V2.14.csv?download=1"
@@ -37,6 +37,7 @@ class Dose(Source):
         latest = {}
         with open(self.raw_dir / FILE, newline="", encoding="utf-8") as f:
             for r in csv.DictReader(f):
+                r["GID_0"] = CODE_ALIASES.get(r["GID_0"], r["GID_0"])
                 if r["GID_0"] not in ISO3:
                     continue
                 ag, man, serv = _f(r["ag_grp_pc_lcu"]), _f(r["man_grp_pc_lcu"]), _f(r["serv_grp_pc_lcu"])

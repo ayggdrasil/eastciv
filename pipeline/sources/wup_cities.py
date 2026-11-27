@@ -3,9 +3,7 @@
 import csv
 import gzip
 
-from ..core.region import ADM0_ALIASES, ISO3, WB_CODES, wrap_lon
-
-CODE_ALIASES = {v: k for k, v in WB_CODES.items()}  # XKX → KOS
+from ..core.region import ADM0_ALIASES, CODE_ALIASES, ISO3, wrap_lon
 from ..core.source import Source, SourceInfo
 
 URL = "https://population.un.org/wup/assets/Download/Cities/WUP2025-DB-DEGURBA-Cities-Population-Surface-Data.csv.gz"

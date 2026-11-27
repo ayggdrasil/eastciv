@@ -7,6 +7,8 @@ export const REGIONS = [
   { id: "seasia", name: "동남아시아", short: "동남아", emblem: "✦", countries: "인도네시아 · 필리핀 · 베트남 · 태국 · 미얀마 · 말레이시아 · 캄보디아 · 라오스 · 싱가포르 · 동티모르 · 브루나이" },
   { id: "southasia", name: "남아시아", short: "남아시아", emblem: "✸", countries: "인도 · 파키스탄 · 방글라데시 · 아프가니스탄 · 네팔 · 스리랑카 · 부탄 · 몰디브" },
   { id: "europe", name: "유럽", short: "유럽", emblem: "✶", countries: "EU 27개국 · 영국 · 노르웨이 · 스위스 · 아이슬란드 · 우크라이나 · 벨라루스 · 몰도바 · 서발칸" },
+  { id: "mideast", name: "중동", short: "중동", emblem: "☾", countries: "튀르키예 · 이란 · 이라크 · 사우디아라비아 · 이집트 · 이스라엘 · 팔레스타인 · 걸프 6국 · 캅카스 3국 등 19개국" },
+  { id: "africa", name: "아프리카", short: "아프리카", emblem: "✺", countries: "나이지리아 · 에티오피아 · 이집트 · 민주콩고 · 남아공 · 케냐 등 54개국 + 서사하라" },
   { id: "us", name: "미국", short: "미국", emblem: "★", countries: "Andrej Karpathy의 원작 usaciv (영어)", href: "us/index.html", original: true },
 ];
 export const DEFAULT_REGION = "neasia";

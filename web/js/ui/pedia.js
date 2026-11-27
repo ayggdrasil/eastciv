@@ -35,7 +35,7 @@ export function initPedia(data) {
       <p>${esc(rg.name || "")}(${esc(countryList)})를 전략 게임처럼 그린 실제 지도입니다. 지어낸 것은 없습니다: 모든 타일과 도시와 숫자는
       공개 데이터에서 왔고, <i>출처</i>에 파일 단위로 적혀 있습니다. 미국을 같은 방식으로 그린 Andrej Karpathy의
       <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a>(MIT 라이선스)의 화면 코드를 바탕으로,
-      데이터 파이프라인을 세계 공개 데이터로 새로 만들어 동북아·동남아·남아시아·유럽 네 지도를 그렸습니다. 왼쪽 위 이름을 누르면
+      데이터 파이프라인을 세계 공개 데이터로 새로 만들어 동북아·동남아·남아시아·유럽·중동·아프리카 여섯 지도를 그렸습니다. 왼쪽 위 이름을 누르면
       다른 지도로 갈 수 있고, 미국 지도는 Karpathy의 원작을 그대로 실었습니다. 코드는 Andrej Karpathy의 MIT 라이선스(Copyright © 2026 Andrej Karpathy)를
       따르고, 소스는 <a href="https://github.com/ayggdrasil/eastciv" target="_blank" rel="noopener">github.com/ayggdrasil/eastciv</a>에 있습니다.</p>
       <h4>만든 방법</h4>

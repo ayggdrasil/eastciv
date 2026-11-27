@@ -4,7 +4,7 @@ import json
 import re
 import urllib.parse
 
-from ..core.region import ADM0_ALIASES, EXTRA_ECONOMIES, GROUP_EN, ISO3, LEGACY_RAW, REGION, WIKIDATA_AS_OF, WIKIDATA_CHUNK, wrap_lon
+from ..core.region import ADM0_ALIASES, EXTRA_ECONOMIES, GROUP_EN, ISO3, LEGACY_RAW, REGION, WIKIDATA_AS_OF, WIKIDATA_CHUNK, WIKIDATA_QIDS, wrap_lon
 from ..core.source import Source, SourceInfo
 
 WDQS = "https://query.wikidata.org/sparql"
@@ -30,7 +30,7 @@ def _country_qids() -> dict[str, str]:
     for f in load_geojson(RAW / "natural_earth" / "v5.1.2" / "ne_10m_admin_0_countries.geojson"):
         pr = f["properties"]
         if pr.get("ADM0_A3") in want and pr.get("WIKIDATAID"):
-            out[pr["ADM0_A3"]] = pr["WIKIDATAID"]
+            out[pr["ADM0_A3"]] = WIKIDATA_QIDS.get(pr["ADM0_A3"], pr["WIKIDATAID"])
     return out
 
 

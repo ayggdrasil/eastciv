@@ -4,13 +4,15 @@ UN Comtrade public preview allows in a day)."""
 
 import re
 
-from ..core.region import GROUP_EN, TRADE_SOURCE, TRADE_ZONES, raw_rel
+from ..core.region import GROUP_EN, IMF_CODES, TRADE_SOURCE, TRADE_ZONES, raw_rel
 from ..core.source import Source, SourceInfo
 
 BASE = "https://api.imf.org/external/sdmx/2.1/data/IMF.STA,IMTS/{rep}.{ind}.{par}.A?startPeriod=2022"
 INDICATORS = {"XG_FOB_USD": "X", "MG_CIF_USD": "M"}  # goods exports (FOB) and imports (CIF), US dollars
 YEAR = 2024
 CHUNK = 10  # reporters per request
+IMF = {z: IMF_CODES.get(z, z) for z in TRADE_ZONES}  # map code → IMF code (Palestine PSE, South Sudan SSD)
+MAP = {v: k for k, v in IMF.items()}
 SERIES = re.compile(r"<Series ([^>]*)>(.*?)</Series>", re.S)
 ATTR = re.compile(r'(\w+)="([^"]*)"')
 
@@ -39,10 +41,10 @@ class ImfTrade(Source):
     def fetch(self, force=False):
         if TRADE_SOURCE != "imf":
             return  # this region's trade comes from UN Comtrade
-        partners = "+".join(TRADE_ZONES)
+        partners = "+".join(IMF[z] for z in TRADE_ZONES)
         for ind in INDICATORS:
             for ch in _chunks():
-                self.download(BASE.format(rep="+".join(ch), ind=ind, par=partners), _file(ind, ch), force=force)
+                self.download(BASE.format(rep="+".join(IMF[z] for z in ch), ind=ind, par=partners), _file(ind, ch), force=force)
 
     def process(self):
         if TRADE_SOURCE != "imf":
@@ -56,7 +58,7 @@ class ImfTrade(Source):
                 text = (self.raw_dir / rel).read_text(encoding="utf-8")
                 for attrs, body in SERIES.findall(text):
                     a = dict(ATTR.findall(attrs))
-                    rep, par = a.get("COUNTRY"), a.get("COUNTERPART_COUNTRY")
+                    rep, par = MAP.get(a.get("COUNTRY")), MAP.get(a.get("COUNTERPART_COUNTRY"))
                     if rep not in zones or par not in zones or rep == par:
                         continue
                     obs = {int(o["TIME_PERIOD"]): float(o["OBS_VALUE"]) for o in (dict(ATTR.findall(m)) for m in re.findall(r"<Obs ([^>]*)/>", body))

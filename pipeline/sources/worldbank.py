@@ -5,7 +5,7 @@ import json
 from ..core.region import EXTRA_ECONOMIES, GROUP_EN, ISO3, WB_CODES, raw_rel
 from ..core.source import Source, SourceInfo
 
-COUNTRIES = ISO3 + EXTRA_ECONOMIES  # map codes (Natural Earth)
+COUNTRIES = [c for c in ISO3 + EXTRA_ECONOMIES if WB_CODES.get(c, c)]  # map codes (Natural Earth); None = no WB data
 WB = {iso: WB_CODES.get(iso, iso) for iso in COUNTRIES}  # → World Bank codes (Kosovo is XKX)
 MAP_CODE = {v: k for k, v in WB.items()}
 YEARS = (2010, 2025)
