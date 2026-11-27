@@ -22,26 +22,29 @@ export function initPedia(data) {
   const h2 = (ic, fb, text) => `<h2>${icon(ic, fb, { size: 24 })}<span>${esc(text)}</span></h2>`;
   const countries = data.nation.countries || [];
   const g = data.world.grid;
+  const rg = data.world.region || {};
+  const names = countries.map((c) => c.short);
+  const countryList = names.length > 8 ? `${names.slice(0, 6).join("·")} 등 ${names.length}개 나라` : names.join("·");
+  const regionNotes = (rg.notes || []).map((t) => `<p>${esc(t)}</p>`).join("");
   const TITLE = { "About this map": "이 지도에 대하여", Yields: "산출량", States: "나라와 성·도", Terrain: "지형", Lenses: "렌즈",
     Resources: "자원", Sources: "출처" };
 
   const pages = {
     "About this map": () => `
       ${h2("pedia", "📖", "이 지도에 대하여")}
-      <p>한국·북한·중국·일본·러시아·몽골을 전략 게임처럼 그린 실제 지도입니다. 지어낸 것은 없습니다: 모든 타일과 도시와 숫자는
+      <p>${esc(rg.name || "")}(${esc(countryList)})를 전략 게임처럼 그린 실제 지도입니다. 지어낸 것은 없습니다: 모든 타일과 도시와 숫자는
       공개 데이터에서 왔고, <i>출처</i>에 파일 단위로 적혀 있습니다. 미국을 같은 방식으로 그린 Andrej Karpathy의
       <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a>(MIT 라이선스)의 화면 코드를 바탕으로,
-      데이터 파이프라인을 이 지역에 맞게 새로 만들었습니다. 코드는 Andrej Karpathy의 MIT 라이선스(Copyright © 2026 Andrej Karpathy)를
+      데이터 파이프라인을 세계 공개 데이터로 새로 만들어 동북아·동남아·남아시아·유럽 네 지도를 그렸습니다. 왼쪽 위 이름을 누르면
+      다른 지도로 갈 수 있고, 미국 지도는 Karpathy의 원작을 그대로 실었습니다. 코드는 Andrej Karpathy의 MIT 라이선스(Copyright © 2026 Andrej Karpathy)를
       따르고, 소스는 <a href="https://github.com/ayggdrasil/eastciv" target="_blank" rel="noopener">github.com/ayggdrasil/eastciv</a>에 있습니다.</p>
       <h4>만든 방법</h4>
-      <p>여섯 나라를 알베르스 정적 원추 도법(중앙 경선 동경 105°, 표준 위선 25°N·65°N)으로 펼치고 ${g.cols}×${g.rows}개의
+      <p>${esc(rg.group || "")}를 ${esc(rg.projection_ko || "알베르스 정적 원추 도법")}으로 펼치고 ${g.cols}×${g.rows}개의
       육각형으로 잘랐습니다. 육각형 하나는 모서리에서 모서리까지 ${g.radius * 2} km(약 ${Math.round(1.5 * Math.sqrt(3) * g.radius * g.radius).toLocaleString()} km²)입니다.
       각 육각형은 7개 표본점의 다수결로 성·도에 속하고, 지형은 그 안의 고도 표본과 토지피복 표본으로 정합니다.</p>
-      <p><b>도시</b>는 UN 세계도시화전망 2025의 '도시화 정도' 도시 가운데 2025년 인구 20만 이상인 곳(그리고 그런 도시가 없는 성·도의
-      가장 큰 도시)입니다. 행정 구역이 아니라 이어진 시가지 덩어리라서 '서울'은 인천과 경기도 대부분을, '광저우'는 포산을 포함합니다.</p>
-      <p><b>국경</b>은 Natural Earth의 기본(실효 지배) 경계를 따릅니다. 이 지도는 데이터 시각화이며 분쟁 지역에 대한 입장이 아닙니다.
-      크림반도는 Natural Earth의 국가 경계와 UN 총회 결의 68/262에 따라 러시아에 넣지 않았습니다. 대만은 요청한 여섯 나라에
-      들지 않아 다른 이웃 나라처럼 안개 속에 둡니다.</p>
+      <p><b>도시</b>: 2025년 인구 20만 이상인 곳과, 그런 도시가 없는 성·도의 가장 큰 도시. ${esc(data.nation.notes?.cities || "")}</p>
+      <p><b>국경</b>은 Natural Earth의 기본(실효 지배) 경계를 따릅니다. 이 지도는 데이터 시각화이며 분쟁 지역에 대한 입장이 아닙니다.</p>
+      ${regionNotes}
       <h4>조작</h4>
       <p>끌기나 화살표 / WASD로 이동 · 휠, +/–, 더블클릭으로 확대 · 도시나 지역을 누르면 열림 · / 또는 ⌘K로 검색 ·
       L로 렌즈 순환 · R로 자원 보이기/숨기기 · ?로 모든 단축키 · Esc로 닫기.</p>
@@ -60,8 +63,7 @@ export function initPedia(data) {
         ${c.gdp_nominal_usd ? ` · 명목 $${(c.gdp_nominal_usd / 1e12).toFixed(2)}조` : ""} · 도시 ${c.cities}곳</td></tr>`).join("")}</table>
       <p>도시가 없는 육지를 누르면 그 성·도가 열립니다. 성·도의 숫자는 그 안의 육각형을 모두 더한 값이라 농촌도 들어갑니다
       (인구: GHS-POP 2025, GDP: Kummu 외 2025). <b>순위</b>는 지도의 ${data.world.states.length}개 성·도 가운데의 순위입니다.</p>
-      <p>서울·부산·홍콩·마카오처럼 육각형보다 작은 지역은 그 지역 픽셀을 가장 많이 담은 육각형 하나를 받습니다.
-      홍콩의 18개 구는 하나의 특별행정구로 합쳤습니다.</p>
+      <p>육각형보다 작은 지역(수도나 작은 섬)은 그 지역 픽셀을 가장 많이 담은 육각형 하나를 받습니다.</p>
       ${data.states ? "" : `<p class="muted">이 빌드에는 states.json이 없어 지역 패널에 이름과 도시만 나옵니다.</p>`}`,
     Terrain: () => {
       const t = data.w?.tables || resolveTables(data.world.tables);
@@ -82,7 +84,7 @@ export function initPedia(data) {
       <p>${esc(notes.water || "")}</p>
       <table>${t.water.filter((x) => x.id > 0).map(row).join("")}</table>
       <h4>국경 너머</h4>
-      <p class="muted">여섯 나라 밖의 땅(카자흐스탄, 우크라이나, 핀란드, 인도, 동남아시아, 대만, 알래스카 등)은 맥락을 위해
+      <p class="muted">${esc(rg.foreign || "지도 밖의 땅")}은 맥락을 위해
       옅은 안개 아래 그려 두었고 자세히 다루지 않습니다.</p>`;
     },
     Lenses: () => `

@@ -1,4 +1,7 @@
-"""Command line:  uv run python -m pipeline <command> [names...]
+"""Command line:  uv run python -m pipeline <command> [names...] [--region neasia|seasia|southasia|europe]
+
+--region picks the map (core/regions/*.py; default neasia). Raw downloads are shared; interim files go to
+data/interim/<region>/ and the site's data to web/data/<region>/.
 
   fetch   [source ...]   download raw files (cached; --force to re-download)
   process [source ...]   raw → data/interim/<source>.json
@@ -22,11 +25,27 @@ before processing anything when a file is missing. (--force can't be combined.)
 
 from __future__ import annotations
 
+import os
+import sys
+
+
+def _region_from_argv(argv):
+    for k, a in enumerate(argv):
+        if a == "--region" and k + 1 < len(argv):
+            return argv[k + 1]
+        if a.startswith("--region="):
+            return a.split("=", 1)[1]
+    return None
+
+
+# The region must be known before any pipeline module is imported (they read core/region.py at import time).
+if _region_from_argv(sys.argv[1:]):
+    os.environ["EASTCIV_REGION"] = _region_from_argv(sys.argv[1:])
+
 import argparse
 import ast
 import functools
 import http.server
-import sys
 import time
 from pathlib import Path
 from types import ModuleType
@@ -174,7 +193,13 @@ def main(argv=None):
     p.add_argument("--deps", action="store_true", help="build: also run upstream builders of the named ones")
     p.add_argument("--offline", action="store_true", help="use cached downloads only; never touch the network")
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--region", default=os.environ.get("EASTCIV_REGION", "neasia"),
+                   help="which map: neasia (default), seasia, southasia or europe")
     a = p.parse_args(argv)
+    from .core.region import REGION
+    if a.region != REGION:
+        sys.exit(f"--region {a.region} must be given on the command line (it is read before the pipeline loads)")
+    print(f"region: {REGION}")
     fetch.OFFLINE = a.offline
     if a.command == "fetch":
         cmd_fetch(a.names, a.force)

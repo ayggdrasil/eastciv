@@ -1,3 +1,4 @@
+import { COUNTRY_SHORT } from "../region.js";
 // Top-bar search over cities and states: prefix matches first, then word-prefix, then substring; ties by population.
 import { esc, popShort } from "../format.js";
 import { icon } from "../ui/icon.js";
@@ -26,7 +27,7 @@ export function initSearch(opts) {
   (opts.states || []).forEach((s, index) => {
     if (!s) return;
     entries.push({ kind: "state", index, name: s.name, n: norm(s.name), full: norm(`${s.abbr} ${s.name_en || ""}`), abbr: (s.abbr || "").toLowerCase(),
-      pop: s.population || 0, sub: `성·도${s.country ? " · " + ({ KOR: "한국", PRK: "북한", CHN: "중국", JPN: "일본", RUS: "러시아", MNG: "몽골" }[s.country] || s.country) : ""}`, label: s.name });
+      pop: s.population || 0, sub: `성·도${s.country ? " · " + (COUNTRY_SHORT[s.country] || s.country) : ""}`, label: s.name });
   });
 
   let results = [];

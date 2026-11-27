@@ -19,13 +19,14 @@ import { resourceFilterSig, layerActive, layerError, Z as LAYER_Z } from "./rend
 import { installExtensions } from "./ext/index.js";
 import { initShare } from "./app/share.js";
 import { initHelp } from "./app/help.js";
+import { REGION, REGION_INFO, initRegionPicker, setRegionData } from "./region.js";
 
 const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
 
 async function loadJSON(name, optional = false) {
   try {
-    const r = await fetch(`data/${name}.json`);
-    if (!r.ok) throw new Error(`data/${name}.json: HTTP ${r.status}`);
+    const r = await fetch(`data/${REGION}/${name}.json`);
+    if (!r.ok) throw new Error(`data/${REGION}/${name}.json: HTTP ${r.status}`);
     return await r.json();
   } catch (err) {
     if (optional) return null;
@@ -54,6 +55,7 @@ async function main() {
     loadJSON("world"), loadJSON("cities"), loadJSON("nation"),
     loadJSON("lenses", true), loadJSON("sources", true), loadJSON("resources", true), loadJSON("states", true),
   ]);
+  setRegionData(world, nation);
   const lensFile = lenses && Array.isArray(lenses.lenses) ? lenses : { vintage: "", groups: [], lenses: [] };
   const w = prepareWorld(world, cities, { resources });
   const state = {
@@ -1254,6 +1256,16 @@ async function main() {
   window.__app = app;
 
   // --- go --------------------------------------------------------------------------------------------------------
+  const regionName = world.region?.name || REGION_INFO.name;
+  const brandEl = document.getElementById("brand");
+  if (brandEl) {
+    brandEl.querySelector(".brand-text").textContent = regionName;
+    brandEl.querySelector(".brand-emblem").textContent = REGION_INFO.emblem;
+    brandEl.title = `${regionName}: ${REGION_INFO.countries} — 눌러서 다른 지도 고르기`;
+  }
+  document.title = `${regionName} 문명 — 전략 게임 지도`;
+  document.getElementById("map")?.setAttribute("aria-label", `${regionName} 육각형 지도`);
+  initRegionPicker(brandEl, document.getElementById("region-pop"));
   renderTopbar(nation);
   resize();
   setLens(null);

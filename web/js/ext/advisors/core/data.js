@@ -16,7 +16,8 @@ export const LAND_COLOR = {
 };
 export { LAND_KEYS };
 
-export const COUNTRY_SHORT = { KOR: "한국", PRK: "북한", CHN: "중국", JPN: "일본", RUS: "러시아", MNG: "몽골" };
+import { COUNTRY_SHORT, REGION_TEXT } from "../../../region.js";
+export { COUNTRY_SHORT, REGION_TEXT };
 
 export function buildData(app) {
   const { cities = [], states = [], nation = {}, resources, sources = [] } = app.data;

@@ -1,4 +1,5 @@
 // People advisor: where the 1.8 billion live, where they are moving, and how the six countries compare.
+import { REGION_TEXT } from "../../../region.js";
 import { esc, fin } from "../core/util.js";
 import { pct, int, count3, signedPct } from "../core/fmt.js";
 import { barList } from "../core/charts.js";
@@ -15,7 +16,7 @@ export function mount(ctx) {
   const big = metros.rows.filter((r) => r.v.population >= 10e6).length;
 
   el.insertAdjacentHTML("beforeend", tiles([
-    { label: "인구", value: count3(nat.population), sub: "여섯 나라, 2025" },
+    { label: "인구", value: count3(nat.population), sub: `${REGION_TEXT.group}, 2025` },
     { label: "2015 → 2025", value: signedPct(nat.growth), sub: "GHSL 추계" },
     { label: "1,000만 도시", value: int(big), sub: `지도의 도시 ${int(metros.rows.length)}곳 가운데` },
   ]));
@@ -26,7 +27,7 @@ export function mount(ctx) {
     value: (c) => c.population, text: (c, v) => count3(v), rank: true, ariaLabel: "나라별 인구",
     sub: (c) => `${signedPct(c.growth)} · 세계은행 ${count3(c.population_wb)}`,
   });
-  const ageBody = section(el, { title: "늙어 가는 나라들", note: "65세 이상 인구 비율과 합계 출산율(세계은행). 동북아는 세계에서 가장 빨리 늙는 지역이다." });
+  const ageBody = section(el, { title: REGION_TEXT.short === "동북아" || REGION_TEXT.short === "유럽" ? "늙어 가는 나라들" : "나이와 출산", note: "65세 이상 인구 비율과 합계 출산율(세계은행)." + (REGION_TEXT.short === "동북아" ? " 동북아는 세계에서 가장 빨리 늙는 지역이다." : "") });
   countryBars(ageBody, ctx, {
     value: (c) => wbv(c, "SP.POP.65UP.TO.ZS"), text: (c, v) => `${v.toFixed(1)}%`, ariaLabel: "65세 이상 비율",
     sub: (c) => (fin(wbv(c, "SP.DYN.TFRT.IN")) ? `출산율 ${wbv(c, "SP.DYN.TFRT.IN").toFixed(2)} · 기대 수명 ${wbv(c, "SP.DYN.LE00.IN")?.toFixed(1) ?? "–"}세` : ""),

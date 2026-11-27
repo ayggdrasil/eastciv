@@ -3,6 +3,7 @@
 import numpy as np
 
 from ..core.source import Source, SourceInfo
+from ..core.paths import INTERIM
 from ._raster import read_region
 
 EPOCHS = [2025, 2015]
@@ -42,7 +43,7 @@ class GhslPopulation(Source):
                 a, west, north, px = read_region(ds, 1, FACTOR, "sum")
             out[f"pop{y}"] = a.astype(np.float32)
             print(f"    {y}: {a.shape}, total {a.sum() / 1e9:.3f} bn in the window")
-        path = self.raw_dir.parent.parent / "interim" / "ghsl_pop.npz"
+        path = INTERIM / "ghsl_pop.npz"
         path.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(path, west=west, north=north, px=px, **out)
         return {"vintage": "GHS-POP R2023A, epochs 2025 and 2015", "_files": [f"{_name(y)}.zip" for y in EPOCHS],

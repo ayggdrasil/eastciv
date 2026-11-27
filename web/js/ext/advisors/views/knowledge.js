@@ -1,4 +1,5 @@
 // Knowledge & culture advisor: universities, museums and the UNESCO World Heritage sites.
+import { REGION_TEXT } from "../../../region.js";
 import { esc, fin } from "../core/util.js";
 import { int, count3 } from "../core/fmt.js";
 import { barList } from "../core/charts.js";
@@ -68,7 +69,7 @@ export function mount(ctx) {
   mBody.appendChild(lensRow);
 
   // --- wonders ----------------------------------------------------------------------------------------------------
-  const wBody = section(el, { title: "세계유산", note: "여섯 나라의 유네스코 세계유산(위키데이터). 올리면 지도에서, 누르면 그곳으로 날아간다. 지도의 '불가사의' 층에 그려져 있다." });
+  const wBody = section(el, { title: "세계유산", note: REGION_TEXT.group + "의 유네스코 세계유산(위키데이터). 올리면 지도에서, 누르면 그곳으로 날아간다. 지도의 '불가사의' 층에 그려져 있다." });
   const KIND = { natural: "자연", mixed: "복합", landmark: "문화" };
   const wrows = wonders.map((x, i) => ({ key: x.id, name: x.name, x }));
   const table = createTable(wBody, {
@@ -90,7 +91,7 @@ export function mount(ctx) {
   app.ui.setMapToggle?.("wonders", true);
 
   el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["wikidata", "worldbank"], [
-    "대학과 박물관은 위키데이터에 좌표와 함께 실린 항목만 센다. 일본과 러시아는 촘촘하고 중국과 북한은 성기다: 나라 사이 비교는 위키데이터 편집의 밀도도 함께 보여 준다.",
+    "대학과 박물관은 위키데이터에 좌표와 함께 실린 항목만 센다. " + (REGION_TEXT.short === "동북아" ? "일본과 러시아는 촘촘하고 중국과 북한은 성기다" : "나라마다 실린 정도가 크게 다르다") + ": 나라 사이 비교는 위키데이터 편집의 밀도도 함께 보여 준다.",
     "세계유산은 위키데이터의 지정 정보로 모았고, 여러 지점으로 된 유산은 대표 지점 하나에 둔다.",
   ]));
   return {};

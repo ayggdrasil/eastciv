@@ -18,9 +18,10 @@ import numpy as np
 
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
-from ..core.region import BY_ISO3, COUNTRIES, ISO3
+from ..core.region import ADM0_ALIASES, BY_ISO3, CITY_NOTE, COUNTRIES, EN, EXTRA_ECONOMIES, GROUP, ID, ISO3, NAME, WIKIDATA_NOTE
 from ..core.store import load_interim, save_interim, write_web
 from .energy import PLANT_TYPES, WRI_NOTE, select_plants
+from .ko_cities import KO_CITY_TABLE
 
 REQUIRES = ["_world", "_cells", "wup_cities", "dose", "worldbank", "wikidata", "natural_earth", "wri_power"]
 PRODUCES = ["cities.json", "states.json", "nation.json", "_economy"]
@@ -41,10 +42,10 @@ YIELDS = [
      "description": "국내총생산(GDP), 구매력평가(PPP) 국제달러, 2024년. Kummu 외(2025)가 지역 통계를 행정구역 2단계까지 나눠 인구 격자에 곱한 "
      "격자 GDP를 육각형·성·나라마다 더했다. 도시는 UN 인구 × 그 도시 면적 안의 1인당 GDP."},
     {"key": "science", "icon": "y-science", "emoji": "🔬", "label": "과학", "color": "#4fa3e0", "unit": "count",
-     "description": "위키데이터에 좌표와 함께 실린 대학(Q3918과 하위 분류) 수. 위키데이터는 나라마다 충실도가 달라(러시아·일본은 촘촘하고 중국·북한은 성기다) "
+     "description": f"위키데이터에 좌표와 함께 실린 대학(Q3918과 하위 분류) 수. 위키데이터는 나라마다 충실도가 달라({WIKIDATA_NOTE}) "
      "실제 대학 수보다 위키데이터 편집의 밀도를 함께 반영한다."},
     {"key": "culture", "icon": "y-culture", "emoji": "🎭", "label": "문화", "color": "#b07ce0", "unit": "count",
-     "description": "위키데이터에 좌표와 함께 실린 박물관·미술관(Q33506과 하위 분류) 수. 과학과 같은 주의가 필요하다(일본 박물관이 특히 촘촘히 실려 있다)."},
+     "description": "위키데이터에 좌표와 함께 실린 박물관·미술관(Q33506과 하위 분류) 수. 과학과 같은 주의가 필요하다" + ("(일본 박물관이 특히 촘촘히 실려 있다)." if ID == "neasia" else ".")},
 ]
 SECTORS = {"agriculture": "농림어업 (1차)", "industry": "광공업·건설 (2차)", "services": "서비스업 (3차)"}
 
@@ -64,7 +65,10 @@ DOSE_ALIAS = {
     ("MNG", "hovsgol"): "khuvsgul", ("MNG", "orhon"): "orkhon", ("MNG", "suhbaatar"): "sukhbaatar", ("MNG", "tov"): "tuv",
     ("CHN", "inner mongol"): "inner mongolia", ("CHN", "xizang"): "tibet",
 }
-SANITY_IND, SANITY_AG = 0.05, 0.03
+# max gap between DOSE's GDP-weighted national shares and the World Bank's (2017-19 regional data vs a recent national
+# year): the first map's 3 points for farming caught DOSE's broken Korean rows; later maps allow 5 (India's farm share fell
+# from 20% to 16% in five years).
+SANITY_IND, SANITY_AG = (0.05, 0.03) if ID == "neasia" else (0.05, 0.05)
 
 # Korean names for small cities that neither Natural Earth nor Wikidata labels in Korean (Chinese per the
 # Korean standard romanisation of Chinese, Russian as usual in Korean).
@@ -77,6 +81,23 @@ KO_CITY_FIX = {
     "Jakdo-dong": "작도동", "Tuen Mun": "툰먼", "Chengtougu": "청터우구", "Jinhe": "진허", "Rajon Swerdlowski": "스베르들롭스키",
     "Guxian": "구셴", "Zhaishang": "자이상", "Shengshan": "성산", "Yanshi District": "옌스",
 }  # max gap between DOSE's GDP-weighted national mean and the World Bank's share
+
+
+# UN WUP city names that are plainly wrong (a city in Odisha labelled "Cape Town").
+WUP_NAME_FIX = {("IND", "Cape Town"): "Cuttack", ("FIN", "Helsingfors"): "Helsinki", ("DEU", "Halle (Saale)"): "Halle",
+                ("ESP", "Oviedo / Uviéu"): "Oviedo"}
+
+# Korean names fixed by country (current Korean usage where Natural Earth or Wikidata keep an older form).
+KO_CITY_FIX_BY_ISO = {
+    "UKR": {"Kyiv": "키이우", "Kiev": "키이우", "Kyiv (Kiev)": "키이우", "Odesa": "오데사", "Odessa": "오데사", "Dnipro": "드니프로",
+            "Lviv": "리비우", "Kharkiv": "하르키우", "Zaporizhzhia": "자포리자", "Mykolaiv": "미콜라이우"},
+    "BLR": {"Minsk": "민스크"},
+    "MMR": {"Yangon": "양곤", "Yangon (Rangoon)": "양곤", "Mandalay": "만달레이", "Nay Pyi Taw": "네피도", "Naypyidaw": "네피도"},
+    "IND": {"Bengaluru": "벵갈루루", "Bangalore": "벵갈루루", "Mumbai": "뭄바이", "Kolkata": "콜카타", "Chennai": "첸나이", "Delhi": "델리",
+            "Durg": "두르그", "Thrissur": "트리슈르", "Jalgaon": "잘가온", "Rourkela": "라우르켈라", "Munger": "뭉게르", "Nellore": "넬로르",
+            "Prayagraj": "프라야그라지", "Cuttack": "커틱"},
+    "LKA": {"Sri Jayawardenepura Kotte": "콜롬보", "Colombo": "콜롬보"},
+}
 
 
 def norm(s: str) -> str:
@@ -102,8 +123,15 @@ def clean_en(name: str) -> str:
 
 def ko_clean(s: str, iso3: str = "CHN") -> str:
     s = re.sub(r"\s*\(.*?\)\s*", "", s).strip()
+    s = re.sub(r"\s+(디스트릭트?|테실)$", "", s).strip()
     s = re.sub(r"\s+(현|구|시)$", "", s).strip()
-    if iso3 in ("RUS", "MNG"):
+    if iso3 == "VNM" and s[-1:] in ("성", "시") and len(s) > 2:
+        return s[:-1]
+    if iso3 == "THA" and s[-1:] in ("군", "주") and len(s) > 2:
+        return s[:-1]
+    if iso3 in ("BGD", "LKA", "MMR") and s.endswith("구") and len(s) > 2:
+        return s[:-1].strip()
+    if iso3 not in ("CHN", "JPN", "KOR", "PRK"):
         return s
     for suf in ("특별자치시", "특별시", "광역시", "직할시"):
         if s.endswith(suf) and len(s) > len(suf) + 1:
@@ -175,7 +203,7 @@ def build() -> None:
         return v["value"] / 100 if v else None
 
     nat_share = {}
-    for iso in ISO3 + ["HKG", "MAC"]:
+    for iso in ISO3 + EXTRA_ECONOMIES:
         ag, ind = wb_share(iso, "NV.AGR.TOTL.ZS"), wb_share(iso, "NV.IND.TOTL.ZS")
         if iso == "MAC" and ag is None and ind is not None:
             ag = 0.0  # Macau reports no farming sector
@@ -215,7 +243,7 @@ def build() -> None:
         elif nat_share.get(a3):
             shares.append(nat_share[a3])
             y = wbl[a3]["NV.IND.TOTL.ZS"]["year"]
-            share_src.append(f"세계은행 {BY_ISO3.get(a3, {}).get('short', a3) if a3 in BY_ISO3 else {'HKG': '홍콩', 'MAC': '마카오'}[a3]} 국가 비중 {y}")
+            share_src.append(f"세계은행 {BY_ISO3[a3]['short'] if a3 in BY_ISO3 else {'HKG': '홍콩', 'MAC': '마카오'}.get(a3, a3)} 국가 비중 {y}")
         else:
             shares.append(None)
             share_src.append(None)
@@ -353,10 +381,10 @@ def build() -> None:
     ko_cands = []
     for p in ne["places"]:
         if p.get("name_ko"):
-            ko_cands.append((p["lon"], p["lat"], p["name_ko"], p.get("name_en") or p.get("name") or "", p.get("pop_max") or 0, 1))
+            ko_cands.append((p["lon"], p["lat"], p["name_ko"], p.get("name_en") or p.get("name") or "", p.get("pop_max") or 0, 1, p.get("iso3")))
     for it in wd.get("places", []):
         if it.get("ko"):
-            ko_cands.append((it["lon"], it["lat"], it["ko"], it.get("en") or "", it.get("pop") or 0, 0))
+            ko_cands.append((it["lon"], it["lat"], it["ko"], it.get("en") or "", it.get("pop") or 0, 0, it.get("iso3")))
     buckets = defaultdict(list)
     for t in ko_cands:
         buckets[(int(t[0] // 0.5), int(t[1] // 0.5))].append(t)
@@ -376,18 +404,28 @@ def build() -> None:
         return SUFFIX.sub("", norm(name).replace("-shi", "").replace("-gun", "").replace("-si", "")).strip()
 
     def ko_name(lon, lat, en):
-        if en in KO_CITY_FIX:
-            return KO_CITY_FIX[en]
+        """(Korean name, how): how is "fix" (a table), "exact" (an English-name match) or "near" (nearest place)."""
         iso = cur_iso[0]
+        if en in KO_CITY_FIX and iso in ("CHN", "RUS", "KOR", "JPN", "PRK", "MNG"):
+            return KO_CITY_FIX[en], "fix"
+        if en in KO_CITY_FIX_BY_ISO.get(iso, {}):
+            return KO_CITY_FIX_BY_ISO[iso][en], "fix"
+        if (iso, en) in KO_CITY_TABLE:
+            return KO_CITY_TABLE[(iso, en)], "fix"
         enn = base(en)
-        exact = [(d - 20 * t[5], t) for d, t in near(lon, lat, 60) if base(t[3]) == enn and not BAD_EN.search(t[3])]
+        # Later maps take names from the city's own country only (Poipet is not Aranyaprathet across the border) and a
+        # nearby place only when it is about as big as the UN city (a village next to it is a different place).
+        same = (lambda t: True) if ID == "neasia" else (lambda t: t[6] in (None, iso))
+        exact = [(d - 20 * t[5], t) for d, t in near(lon, lat, 60) if base(t[3]) == enn and not BAD_EN.search(t[3]) and same(t)]
         if exact:
-            return ko_clean(min(exact)[1][2], iso)
-        ok = [(d - 3 * t[5] - math.log10(max(t[4], 1000)), t) for d, t in near(lon, lat, 15)
-              if not BAD_KO.search(t[2]) and not BAD_EN.search(t[3])]
-        return ko_clean(min(ok)[1][2], iso) if ok else None
+            return ko_clean(min(exact)[1][2], iso), "exact"
+        reach, min_share = (15, 0) if ID == "neasia" else (10, 0.25)
+        ok = [(d - 3 * t[5] - math.log10(max(t[4], 1000)), t) for d, t in near(lon, lat, reach)
+              if not BAD_KO.search(t[2]) and not BAD_EN.search(t[3]) and same(t) and t[4] >= min_share * cur_pop[0]]
+        return (ko_clean(min(ok)[1][2], iso), "near") if ok else (None, None)
 
     cur_iso = [None]
+    cur_pop = [0]
     taken = {}
     cities = []
     for c in chosen:
@@ -401,16 +439,29 @@ def build() -> None:
                 cell = min(free, key=lambda j: math.dist(grid.center(*grid.col_row(j)), (x, y)))
         taken.setdefault(cell, c["code"])
         cur_iso[0] = c["iso3"]
-        en_parts = [clean_en(s.strip()) for s in c["name"].split(" - ")]
+        cur_pop[0] = c["pop25"] or 0
+        en_parts = [clean_en(s.strip()) for s in WUP_NAME_FIX.get((c["iso3"], c["name"]), c["name"]).split(" - ")]
         en = " – ".join(en_parts)
-        ko = ko_name(c["lon"], c["lat"], en_parts[0])
+        ko, how = ko_name(c["lon"], c["lat"], en_parts[0])
         if len(en_parts) > 1:
-            ko2 = ko_name(c["lon"], c["lat"], en_parts[1])
+            ko2, _ = ko_name(c["lon"], c["lat"], en_parts[1])
             ko = f"{ko}–{ko2}" if ko and ko2 and ko2 != ko else ko
         if c["a3"] == "HKG" and c["pop25"] > 4e6:
             ko = "홍콩"
         r_km = math.sqrt(max(c.get("area_km2") or 0, 1) / math.pi)
-        cities.append({"c": c, "x": x, "y": y, "cell": cell, "ko": ko or en, "en": en, "prov": c["prov"], "r": r_km})
+        cities.append({"c": c, "x": x, "y": y, "cell": cell, "ko": ko or en, "en": en, "prov": c["prov"], "r": r_km, "how": how})
+
+    # A "near" name that a bigger city already carries is that bigger city's name, not this one's (Gresik is not
+    # Surabaya): later maps drop it (the English name stays until a Korean one is added to the table).
+    if ID != "neasia":
+        owner_of = {}
+        for ct in sorted(cities, key=lambda t: -t["c"]["pop25"]):
+            if ct["ko"] in owner_of and ct["how"] == "near":
+                ct["ko"], ct["how"] = ct["en"], None
+            owner_of.setdefault(ct["ko"], ct)
+        missing = [ct for ct in cities if not re.search("[가-힣]", ct["ko"])]
+        if missing:
+            print(f"    {len(missing)} cities without a Korean name: " + ", ".join(f"({ct['c']['iso3']}, {ct['en']!r})" for ct in missing))
 
     # Same name twice: in different provinces add the province; in the same province the smaller one gets a direction.
     by_ko = defaultdict(list)
@@ -421,15 +472,18 @@ def build() -> None:
             continue
         provs = Counter(ct["prov"] for ct in group)
         first = {}
-        for ct in sorted(group, key=lambda t: -t["c"]["pop25"]):
+        for n, ct in enumerate(sorted(group, key=lambda t: -t["c"]["pop25"])):
             if provs[ct["prov"]] > 1 and ct["prov"] in first:
                 big = first[ct["prov"]]
                 dx, dy = ct["x"] - big["x"], ct["y"] - big["y"]
                 ct["ko"] = f"{name} {'동' if dx > 0 else '서'}부" if abs(dx) > abs(dy) else f"{name} {'남' if dy > 0 else '북'}부"
             else:
                 first.setdefault(ct["prov"], ct)
-                if len(provs) > 1:
-                    ct["ko"] = f"{name}({provinces[ct['prov']]['short']})"
+                # later maps leave the biggest one its plain name (Dhaka, not "다카(다카)" for a small Dhaka in Bihar)
+                if len(provs) > 1 and (ID == "neasia" or n > 0):
+                    countries = {provinces[t["prov"]]["iso3"] for t in group}
+                    tag = provinces[ct["prov"]]["short"] if ID == "neasia" or len(countries) == 1 else BY_ISO3[provinces[ct["prov"]]["iso3"]]["short"]
+                    ct["ko"] = f"{name}({tag})"
 
     # City GDP from the 5′ grid disc.
     z = np.load(cells["npz"])
@@ -543,7 +597,7 @@ def build() -> None:
         for k in ks:
             for key, v in (states[k]["sectors"] or {}).items():
                 sect[key] += v
-        wb_iso = [iso] + (["HKG", "MAC"] if iso == "CHN" else [])
+        wb_iso = [iso] + [e for e in EXTRA_ECONOMIES if ADM0_ALIASES.get(e) == iso]
         nominal = sum(wbv(i, "NY.GDP.MKTP.CD") or 0 for i in wb_iso) or None
         wb_pop = sum(wbv(i, "SP.POP.TOTL") or 0 for i in wb_iso) or None
         countries.append({
@@ -559,7 +613,7 @@ def build() -> None:
         })
     tot = lambda key: sum(c[key] or 0 for c in countries)
     nation = {
-        "name": "동북아시아", "en": "Northeast Asia", "population": tot("population"), "employed": None,
+        "name": NAME, "en": EN, "population": tot("population"), "employed": None,
         "yields": {key: sum(c["yields"][key] or 0 for c in countries) for key in ("food", "production", "gold", "science", "culture")},
         "sectors": {key: sum((c["sectors"] or {}).get(key, 0) for c in countries) for key in SECTORS},
         "gdp": tot("gdp"), "gdp_year": cells["year"], "gdp_per_capita": round(tot("gdp") / tot("population")),
@@ -573,15 +627,16 @@ def build() -> None:
     nation_out = {
         "vintage": "UN WUP 2025 · GHSL 2025 · Kummu GDP 2024", "year": YEAR,
         "gdp_vintage": f"Kummu et al. 2025, GDP PPP {cells['year']}",
-        "region": {"name": "동북아시아", "en": "Northeast Asia", "countries": [c["iso3"] for c in COUNTRIES]},
+        "region": {"id": ID, "name": NAME, "en": EN, "group": GROUP, "countries": [c["iso3"] for c in COUNTRIES]},
         "nation": nation, "countries": countries, "yields": YIELDS, "industries": SECTORS,
         "notes": {
             "gold": "금은 구매력평가(PPP) GDP다. 명목 GDP(세계은행, 미국 달러)는 나라 패널에 따로 적었다.",
-            "cities": "도시는 UN 세계도시화전망 2025의 '도시화 정도(Degree of Urbanisation)' 도시다. 행정 구역이 아니라 이어진 시가지 덩어리라서 "
-                      "'서울'은 인천과 경기도 대부분을, '광저우'는 포산을 포함한다.",
+            "cities": CITY_NOTE,
             "city_gdp": "도시 GDP는 추정치다: UN 인구 × 도시 면적 안의 1인당 GDP(Kummu 격자). 식량·생산은 그 성·도의 산업 비중을 그대로 쓴다.",
-            "sectors": "DOSE의 한국 지역별 산업 비중은 세계은행 국가 비중과 크게 어긋나(경기도 2차 산업 1.6% 등) 쓰지 않고 국가 비중으로 대신했다."
-                       if not country_ok.get("KOR") else "",
+            "sectors": ("DOSE의 한국 지역별 산업 비중은 세계은행 국가 비중과 크게 어긋나(경기도 2차 산업 1.6% 등) 쓰지 않고 국가 비중으로 대신했다."
+                        if not country_ok.get("KOR") else "") if ID == "neasia" else
+                       ("DOSE(지역 산업 비중)를 쓴 나라: " + (", ".join(c["short"] for c in COUNTRIES if country_ok.get(c["iso3"])) or "없음")
+                        + ". 나머지 나라는 DOSE가 없거나 세계은행 국가 비중과 크게 어긋나 국가 비중을 모든 지역에 썼다."),
         },
     }
     write_web("cities.json", sorted(out_cities, key=lambda c: -c["population"]))

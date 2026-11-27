@@ -59,7 +59,7 @@ def build() -> None:
                 d["max"] = {k: rec[k] for k in ("date", "mag", "place", "depth")}
     rows.sort(key=lambda r: (-r["mag"], r["date"]))
     yrs = sorted(by_year)
-    print(f"    {len(rows)} quakes; {sum(1 for r in rows if r['country'])} within ~150 km of the six countries' land")
+    print(f"    {len(rows)} quakes; {sum(1 for r in rows if r['country'])} within ~150 km of the region's land")
     write_web("disasters.json", {
         "version": 1, "sources": ["usgs_quakes"], "vintage": {"quakes": q.get("vintage") if isinstance(q, dict) else None},
         "quakes": {"min_mag": q["min_mag"], "years": q["years"], "as_of": q["as_of"],

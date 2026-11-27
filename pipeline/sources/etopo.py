@@ -1,13 +1,14 @@
 import csv
 
-from ..core.region import LAT, LON
+from ..core.region import LAT, lon_pieces, wrap_lon
 from ..core.source import Source, SourceInfo
 
 # ETOPO1 (1 arc-minute) via NOAA ERDDAP. Sampled every 5th point in latitude (~9 km) and, so samples stay roughly
 # square as meridians converge, every 5th / 8th / 14th point in longitude south of 50°N / 50-66°N / north of 66°N.
 # Chukotka lies east of 180°: each band is fetched in two longitude pieces (15..180 and -180..-165).
-BANDS = [((LAT[0], 49.99), 5), ((50.0, 65.99), 8), ((66.0, LAT[1]), 14)]
-LON_PIECES = [(LON[0], 179.99), (-180.0, LON[1] - 360.0)]
+_ALL_BANDS = [((-90.0, 49.99), 5), ((50.0, 65.99), 8), ((66.0, 90.0), 14)]
+BANDS = [((max(lo, LAT[0]), min(hi, LAT[1])), s) for (lo, hi), s in _ALL_BANDS if hi >= LAT[0] and lo <= LAT[1]]
+LON_PIECES = lon_pieces(179.99)
 STRIDE_LAT = 5
 
 
@@ -56,7 +57,7 @@ class Etopo(Source):
                         continue
                     x = float(lo)
                     lat.append(round(float(la), 4))
-                    lon.append(round(x + 360 if x < -100 else x, 4))
+                    lon.append(round(wrap_lon(x), 4))
                     alt.append(int(float(al)))
         print(f"    {len(alt)} elevation samples")
         return {"vintage": "ETOPO1, 1 arc-minute, sampled every ~7-9 km", "_files": files, "lat": lat, "lon": lon, "alt": alt}

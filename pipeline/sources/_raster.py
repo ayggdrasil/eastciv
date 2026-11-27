@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 from ..core import fetch
-from ..core.region import LAT, LON
+from ..core.region import LAT, LON, lon_pieces
 
 
 def cache_arrays(source_id: str, rel_path: str, url: str, make, note: str, force: bool = False):
@@ -59,7 +59,10 @@ def read_window(ds, band: int, lon0: float, lon1: float, lat0: float, lat1: floa
 def read_region(ds, band: int, factor: int = 1, how: str = "sum"):
     """The region window (core/region.py LON/LAT, wrapped east of 180°) as one array whose columns run from
     LON[0] eastward past 180° to LON[1]. Returns (array, west, north, pixel_deg)."""
-    a, west, north, px = read_window(ds, band, LON[0], 180.0, LAT[0], LAT[1], factor, how)
-    b, _, north_b, _ = read_window(ds, band, -180.0, LON[1] - 360.0, LAT[0], LAT[1], factor, how)
+    pieces = lon_pieces()
+    a, west, north, px = read_window(ds, band, pieces[0][0], pieces[0][1], LAT[0], LAT[1], factor, how)
+    if len(pieces) == 1:
+        return a, west, north, px
+    b, _, north_b, _ = read_window(ds, band, pieces[1][0], pieces[1][1], LAT[0], LAT[1], factor, how)
     n = min(a.shape[0], b.shape[0])
     return np.concatenate([a[:n], b[:n]], axis=1), west, north, px

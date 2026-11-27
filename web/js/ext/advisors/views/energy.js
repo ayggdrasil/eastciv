@@ -1,4 +1,5 @@
 // Energy & Resources advisor: the mapped power sites, mines and oil & gas plays.
+import { REGION_TEXT } from "../../../region.js";
 import { esc, fin } from "../core/util.js";
 import { fmtValue, mw, int, count3 } from "../core/fmt.js";
 import { barList, shareBar, stackedBars, sizeLegend } from "../core/charts.js";
@@ -51,7 +52,7 @@ export function mount(ctx) {
   ]) + `<p class="adv-callout">${esc(res.summary?.note || "지도에 그린 곳만의 합계.")}</p>`;
 
   // --- national mix ---------------------------------------------------------------------------------------------
-  const mixBody = section(el, { title: "발전원 구성", kicker: "기준 이상의 지도 발전소", note: "지도에 그린 발전소의 설비용량을 유형별로. 작은 발전소는 지도에 없으므로 여섯 나라의 전체 발전 설비가 <b>아니다</b>: 큰 발전소가 어디에 있고 무엇을 태우는지 보여 준다." });
+  const mixBody = section(el, { title: "발전원 구성", kicker: "기준 이상의 지도 발전소", note: `지도에 그린 발전소의 설비용량을 유형별로. 작은 발전소는 지도에 없으므로 ${REGION_TEXT.group}의 전체 발전 설비가 <b>아니다</b>: 큰 발전소가 어디에 있고 무엇을 태우는지 보여 준다.` });
   const mixParts = mwTypes.map((t) => ({ key: t.id, label: t.name, value: nat[t.id]?.value || 0, color: t.color, text: mw(nat[t.id]?.value), icon: glyph(t, 14) })).sort((a, b) => b.value - a.value);
   const mixHover = (p) => {
     if (!p) { link.hover(null); bubbles.setSelected(null); return; }

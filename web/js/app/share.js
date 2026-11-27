@@ -1,4 +1,5 @@
 // Share popover: copy a link to the current view, or download a 1600×900 PNG of it with a caption strip.
+import { REGION_TEXT } from "../region.js";
 import { drawIcon, hasIcon } from "../icons.js";
 import { icon } from "../ui/icon.js";
 
@@ -115,11 +116,11 @@ export function composeImage(info, { height = IMG_H } = {}) {
   ctx.fillStyle = "#ecd08e";
   ctx.font = `bold 36px ${SERIF}`;
   spaced(ctx, 5);
-  ctx.fillText("동북아시아", 112, cy + 2);
+  ctx.fillText(REGION_TEXT.name, 112, cy + 2);
   spaced(ctx, 0);
   ctx.fillStyle = "#b9ab88";
   ctx.font = `italic 17px ${SERIF}`;
-  ctx.fillText("한·중·일·러·몽, 실제 데이터로 그린 전략 게임 지도", 114, cy + 28);
+  ctx.fillText(`${REGION_TEXT.group}, 실제 데이터로 그린 전략 게임 지도`, 114, cy + 28);
 
   // Lens + legend ramp
   const mx = 640;

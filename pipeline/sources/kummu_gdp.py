@@ -4,7 +4,8 @@ import csv
 
 import numpy as np
 
-from ..core.region import ISO3
+from ..core.paths import INTERIM
+from ..core.region import EXTRA_ECONOMIES, ISO3
 from ..core.source import Source, SourceInfo
 from ._raster import read_region
 
@@ -43,12 +44,13 @@ class KummuGdp(Source):
             b, *_ = read_region(ds, BASE_YEAR - FIRST_YEAR + 1, 1, "sum")
         print(f"    bands {ds.count}, using band {band} ({desc[band - 1] if desc else '?'}); {a.shape}, "
               f"window total {a.sum() / 1e12:.2f} T int$")
-        path = self.raw_dir.parent.parent / "interim" / "kummu_gdp.npz"
+        path = INTERIM / "kummu_gdp.npz"
+        path.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(path, west=west, north=north, px=px, gdp=a.astype(np.float64), gdp_base=b.astype(np.float64))
         adm1 = []
         with open(self.raw_dir / ADM1, newline="", encoding="utf-8") as f:
             for r in csv.DictReader(f):
-                if r["iso3"] in ISO3 or r["iso3"] in ("HKG", "MAC"):
+                if r["iso3"] in ISO3 or r["iso3"] in EXTRA_ECONOMIES:
                     adm1.append({"id": r["GID_nmbr"], "iso3": r["iso3"], "name": r["Subnat"],
                                  "pc": {y: (float(r[str(y)]) if r.get(str(y)) not in (None, "", "NA") else None)
                                         for y in range(2010, YEAR + 1)}})
@@ -57,7 +59,7 @@ class KummuGdp(Source):
             rd = csv.DictReader(f)
             for r in rd:
                 iso = r.get("iso3") or r.get("GID_0")
-                if iso in ISO3 or iso in ("HKG", "MAC"):
+                if iso in ISO3 or iso in EXTRA_ECONOMIES:
                     adm0[iso] = {y: (float(r[str(y)]) if r.get(str(y)) not in (None, "", "NA") else None) for y in range(2010, YEAR + 1)}
         return {"vintage": f"Kummu et al. 2025 (v4, 1990-{YEAR}), {YEAR}, constant 2021 int$ (PPP)", "_files": [RASTER, ADM1, ADM0],
                 "npz": str(path), "year": YEAR, "base_year": BASE_YEAR, "adm1": adm1, "adm0": adm0}

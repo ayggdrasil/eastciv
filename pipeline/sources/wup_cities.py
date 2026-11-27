@@ -3,7 +3,9 @@
 import csv
 import gzip
 
-from ..core.region import ADM0_ALIASES, ISO3, wrap_lon
+from ..core.region import ADM0_ALIASES, ISO3, WB_CODES, wrap_lon
+
+CODE_ALIASES = {v: k for k, v in WB_CODES.items()}  # XKX → KOS
 from ..core.source import Source, SourceInfo
 
 URL = "https://population.un.org/wup/assets/Download/Cities/WUP2025-DB-DEGURBA-Cities-Population-Surface-Data.csv.gz"
@@ -34,7 +36,7 @@ class WupCities(Source):
         cities = {}
         with gzip.open(self.raw_dir / FILE, "rt", encoding="utf-8-sig", newline="") as f:
             for r in csv.DictReader(f):
-                iso = ADM0_ALIASES.get(r["ISO3_Code"], r["ISO3_Code"])
+                iso = ADM0_ALIASES.get(r["ISO3_Code"], CODE_ALIASES.get(r["ISO3_Code"], r["ISO3_Code"]))
                 if iso not in ISO3:
                     continue
                 y = int(r["Year"])

@@ -1,17 +1,38 @@
-"""Wikidata (SPARQL): World Heritage sites, universities, museums, mines, oil and gas fields, military bases."""
+"""Wikidata (SPARQL): World Heritage sites, universities, museums, mines, oil and gas fields, military bases, places."""
 
 import json
 import re
 import urllib.parse
 
-from ..core.region import wrap_lon
+from ..core.region import ADM0_ALIASES, EXTRA_ECONOMIES, GROUP_EN, ISO3, LEGACY_RAW, REGION, WIKIDATA_AS_OF, WIKIDATA_CHUNK, wrap_lon
 from ..core.source import Source, SourceInfo
 
-ENDPOINT = "https://query.wikidata.org/sparql"
-COUNTRY_QID = {"KOR": "Q884", "PRK": "Q423", "CHN": "Q148", "JPN": "Q17", "RUS": "Q159", "MNG": "Q711",
-               "HKG": "Q8646", "MAC": "Q14773"}
-QID_ISO = {v: ("CHN" if k in ("HKG", "MAC") else k) for k, v in COUNTRY_QID.items()}
-AS_OF = "2026-11-26"
+WDQS = "https://query.wikidata.org/sparql"
+# QLever (University of Freiburg) serves a recent Wikidata dump and answers these queries in seconds where the query
+# service times out. The first map was queried on WDQS; later maps ask QLever first and WDQS if QLever fails.
+QLEVER = "https://qlever.cs.uni-freiburg.de/api/wikidata"
+AS_OF = WIKIDATA_AS_OF
+PREFIXES = """PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+"""
+
+
+def _country_qids() -> dict[str, str]:
+    """Map codes (members, the units aliased to them, extra economies) → Wikidata QIDs, from Natural Earth's admin-0."""
+    from ..core.geo import load_geojson
+    from ..core.paths import RAW
+    want = set(ISO3) | set(EXTRA_ECONOMIES) | {a for a, iso in ADM0_ALIASES.items() if iso in ISO3}
+    out = {}
+    for f in load_geojson(RAW / "natural_earth" / "v5.1.2" / "ne_10m_admin_0_countries.geojson"):
+        pr = f["properties"]
+        if pr.get("ADM0_A3") in want and pr.get("WIKIDATAID"):
+            out[pr["ADM0_A3"]] = pr["WIKIDATAID"]
+    return out
+
 
 LABELS = """
   OPTIONAL { ?item rdfs:label ?ko FILTER(lang(?ko) = "ko") }
@@ -62,11 +83,37 @@ QUERIES = {
 }""",
 }
 
-POINT = re.compile(r"Point\(([-\d.eE]+) ([-\d.eE]+)\)")
+
+POINT = re.compile(r"Point\(([-\d.eE]+) ([-\d.eE]+)\)", re.I)  # WDQS writes Point(...), QLever POINT(...)
 
 
 def _qid(uri):
     return uri.rsplit("/", 1)[-1] if uri else None
+
+
+def _chunks(name: str, codes: list[str]) -> list[list[str]]:
+    n = WIKIDATA_CHUNK.get(name) or len(codes)
+    return [codes[k:k + n] for k in range(0, len(codes), n)]
+
+
+def _rel(name: str, chunk: list[str], whole: bool) -> str:
+    if LEGACY_RAW:
+        return f"{AS_OF}/{name}.json"
+    return f"{REGION}/{AS_OF}/{name}.json" if whole else f"{REGION}/{AS_OF}/{name}_{'-'.join(chunk)}.json"
+
+
+def _plan(qids: dict) -> list[tuple[str, list[str], str]]:
+    """(query name, map codes, raw file) for every query to run."""
+    out = []
+    # Units that are only map aliases (Åland) carry their country's P17 in Wikidata: no query of their own. Economies
+    # listed separately (Hong Kong, Macau) are queried too.
+    order = ISO3 + [e for e in EXTRA_ECONOMIES if e not in ISO3]
+    codes = [c for c in order if c in qids]
+    for name in QUERIES:
+        chunks = _chunks(name, codes)
+        for ch in chunks:
+            out.append((name, ch, _rel(name, ch, len(chunks) == 1)))
+    return out
 
 
 class Wikidata(Source):
@@ -76,46 +123,85 @@ class Wikidata(Source):
         publisher="Wikimedia Foundation and Wikidata contributors",
         homepage="https://www.wikidata.org/",
         license="CC0 1.0 (public domain)",
-        description=f"Items with coordinates in the six countries, queried on {AS_OF}: World Heritage sites (heritage "
+        description=f"Items with coordinates in the {GROUP_EN}, queried on {AS_OF}: World Heritage sites (heritage "
         "designation Q9259), universities (Q3918 and subclasses), museums (Q33506 and subclasses), mines, oil fields and "
-        "gas fields, and military bases (Q245016 and subclasses), with Korean and English labels. Wikidata is edited "
-        "by volunteers: coverage is uneven between countries (Japanese museums and Russian universities are listed far "
-        "more completely than Chinese or North Korean ones), so counts compare Wikidata coverage as much as reality.",
+        "gas fields, military bases (Q245016 and subclasses) and places of 40,000+ people, with Korean and English labels. "
+        "Wikidata is edited by volunteers: coverage is uneven between countries, so counts compare Wikidata coverage as "
+        "much as reality. " + ("Queried on the Wikidata Query Service." if LEGACY_RAW else
+        "Queried on QLever (University of Freiburg), which serves a recent Wikidata dump; the Wikidata Query Service "
+        "is the fallback."),
         used_for=["Wonders (World Heritage sites)", "Science (universities) and Culture (museums) of each city",
-                  "Mines and oil/gas fields", "Military bases"],
+                  "Mines and oil/gas fields", "Military bases", "Korean city names"],
     )
 
     def fetch(self, force=False):
-        # One query per item type for all eight country codes; the query service may limit clients to ~1 request a
-        # minute, so pause between queries and retry on HTTP 429.
+        # The query service limits clients (HTTP 429 with Retry-After); heavy queries are split by country (the
+        # region profile's WIKIDATA_CHUNK) and a query that times out (5xx) is retried on QLever.
         import time
         import urllib.error
-        countries = " ".join(f"wd:{q}" for q in COUNTRY_QID.values())
-        for name, q in QUERIES.items():
-            rel = f"{AS_OF}/{name}.json"
+        qids = _country_qids()
+        for name, chunk, rel in _plan(qids):
             if (self.raw_dir / rel).exists() and not force:
                 continue
-            sparql = q % {"c": countries, "labels": LABELS}
-            url = f"{ENDPOINT}?format=json&query={urllib.parse.quote(sparql)}"
+            sparql = PREFIXES + QUERIES[name] % {"c": " ".join(f"wd:{qids[c]}" for c in chunk), "labels": LABELS}
+            q = urllib.parse.quote(sparql)
+            hdr = {"Accept": "application/sparql-results+json"}
+            print(f"    {name} {','.join(chunk) if len(chunk) < 6 else f'{len(chunk)} countries'}")
+            if not LEGACY_RAW:
+                done = False
+                for attempt in range(6):
+                    try:
+                        self.download(f"{QLEVER}?query={q}", rel, force=force, headers=hdr)
+                        done = True
+                        break
+                    except urllib.error.HTTPError as exc:
+                        if exc.code != 429 or attempt == 5:
+                            print(f"      QLever failed ({exc}); asking the Wikidata Query Service")
+                            break
+                        wait = int(exc.headers.get("Retry-After") or 30 * (attempt + 1))
+                        print(f"      QLever 429; waiting {wait} s")
+                        time.sleep(wait)
+                    except Exception as exc:  # noqa: BLE001 - fall back to the query service
+                        print(f"      QLever failed ({exc}); asking the Wikidata Query Service")
+                        break
+                time.sleep(3)
+                if done:
+                    continue
             for attempt in range(8):
                 try:
-                    self.download(url, rel, force=force, headers={"Accept": "application/sparql-results+json"})
+                    self.download(f"{WDQS}?format=json&query={q}", rel, force=force, headers=hdr)
                     break
                 except urllib.error.HTTPError as exc:
-                    if exc.code != 429 or attempt == 7:
+                    if exc.code == 429 and attempt < 7:
+                        wait = int(exc.headers.get("Retry-After") or 60) + 2
+                        print(f"      429 rate limit; waiting {wait} s")
+                        time.sleep(wait)
+                        continue
+                    if exc.code >= 500 and LEGACY_RAW:
+                        print(f"      HTTP {exc.code} from the query service; asking QLever")
+                        self.download(f"{QLEVER}?query={q}", rel, force=force, headers=hdr)
+                        break
+                    raise
+                except (TimeoutError, OSError) as exc:
+                    if not LEGACY_RAW:
                         raise
-                    print(f"      429 rate limit; waiting 70 s")
-                    time.sleep(70)
-            time.sleep(65)
+                    print(f"      {exc}; asking QLever")
+                    self.download(f"{QLEVER}?query={q}", rel, force=force, headers=hdr)
+                    break
+            time.sleep(65 if LEGACY_RAW else 4)
 
     def process(self):
+        qids = _country_qids()
+        qid_iso = {q: ADM0_ALIASES.get(c, c) for c, q in qids.items()}
         out, files = {}, []
+        plan = _plan(qids)
         for name in QUERIES:
             items = {}
-            for iso in ["ALL"]:
-                rel = f"{AS_OF}/{name}.json"
+            for qname, chunk, rel in plan:
+                if qname != name:
+                    continue
                 if not (self.raw_dir / rel).exists():
-                    print(f"    ! {rel} not fetched yet: {name} left empty")
+                    print(f"    ! {rel} not fetched yet: left out")
                     continue
                 files.append(rel)
                 rows = json.loads((self.raw_dir / rel).read_text())["results"]["bindings"]
@@ -128,7 +214,7 @@ class Wikidata(Source):
                     lon, lat = float(m.group(1)), float(m.group(2))
                     it = items.get(qid)
                     if it is None:
-                        it = items[qid] = {"qid": qid, "iso3": QID_ISO.get(_qid(v.get("country"))),
+                        it = items[qid] = {"qid": qid, "iso3": qid_iso.get(_qid(v.get("country"))),
                                            "ko": v.get("ko"), "en": v.get("en"), "lon": round(wrap_lon(lon), 4), "lat": round(lat, 4)}
                     if "pop" in v:
                         try:

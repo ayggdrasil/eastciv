@@ -9,7 +9,7 @@ import re
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.paths import WEB_DATA
-from ..core.region import COUNTRIES
+from ..core.region import COUNTRIES, ID
 from ..core.store import load_interim, write_web
 
 REQUIRES = ["_world", "wikidata", "worldbank", "cities.json", "states.json"]
@@ -59,6 +59,8 @@ def build() -> None:
     for it in wd.get("military", []):
         if not (it.get("ko") or it.get("en")):
             continue  # an unlabelled item is no use on the map or in lists
+        if ID != "neasia" and set(it.get("types") or []) <= {"barracks"} and not it.get("operators"):
+            continue  # Europe's Wikidata lists ~2,000 barracks (many long closed German Kasernen): bases only
         x, y = proj(it["lon"], it["lat"])
         cell = land_cell(x, y)
         if cell < 0:
@@ -70,6 +72,12 @@ def build() -> None:
             foreign = "미군"
         elif any("Russia" in o for o in ops) and st["country"] != "RUS":
             foreign = "러시아군"
+        elif any(o.startswith("British") or "Royal Air Force" in o or "Royal Navy" in o or "British Army" in o for o in ops) and st["country"] != "GBR":
+            foreign = "영국군"
+        elif any("French" in o for o in ops) and st["country"] != "FRA":
+            foreign = "프랑스군"
+        elif any("NATO" in o for o in ops):
+            foreign = "NATO"
         inst.append({"id": it["qid"], "name": it.get("ko") or it.get("en") or it["qid"], "name_en": it.get("en"),
                      "component": component_of(it), "joint": False, "status": "act", "tier": "base", "curated": False,
                      "area_km2": None, "cells": None, "x": round(x, 1), "y": round(y, 1), "cell": cell, "county": st["fips"],

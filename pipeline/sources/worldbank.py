@@ -1,10 +1,13 @@
-"""World Bank World Development Indicators for the six countries (plus Hong Kong and Macau)."""
+"""World Bank World Development Indicators for the region's countries (plus economies such as Hong Kong and Macau)."""
 
 import json
 
+from ..core.region import EXTRA_ECONOMIES, GROUP_EN, ISO3, WB_CODES, raw_rel
 from ..core.source import Source, SourceInfo
 
-COUNTRIES = ["KOR", "PRK", "CHN", "JPN", "RUS", "MNG", "HKG", "MAC"]
+COUNTRIES = ISO3 + EXTRA_ECONOMIES  # map codes (Natural Earth)
+WB = {iso: WB_CODES.get(iso, iso) for iso in COUNTRIES}  # → World Bank codes (Kosovo is XKX)
+MAP_CODE = {v: k for k, v in WB.items()}
 YEARS = (2010, 2025)
 INDICATORS = {
     "NY.GDP.MKTP.CD": "GDP (current US$)",
@@ -56,26 +59,27 @@ class WorldBank(Source):
         homepage="https://data.worldbank.org/",
         license="CC BY 4.0",
         description="National figures (GDP in current US$ and PPP, population, sector shares of output and jobs, research, "
-        "health, military spending and personnel, tourism, trade) for the six countries and for Hong Kong and Macau, "
-        f"{YEARS[0]}-{YEARS[1]}, from the World Bank API. The World Bank publishes almost nothing for North Korea.",
+        f"health, military spending and personnel, tourism, trade) for the {GROUP_EN}" + (" and for Hong Kong and Macau" if EXTRA_ECONOMIES else "")
+        + f", {YEARS[0]}-{YEARS[1]}, from the World Bank API. Some countries (North Korea above all) publish little.",
         used_for=["Country panels and the nations table", "Nominal GDP next to the map's PPP Gold", "Military, research and tourism figures"],
     )
 
     def fetch(self, force=False):
         for code in INDICATORS:
-            url = (f"https://api.worldbank.org/v2/country/{';'.join(COUNTRIES)}/indicator/{code}"
-                   f"?format=json&date={YEARS[0]}:{YEARS[1]}&per_page=2000")
-            self.download(url, f"{code}.json", force=force)
+            url = (f"https://api.worldbank.org/v2/country/{';'.join(WB[i] for i in COUNTRIES)}/indicator/{code}"
+                   f"?format=json&date={YEARS[0]}:{YEARS[1]}&per_page=5000")
+            self.download(url, raw_rel(f"{code}.json"), force=force)
 
     def process(self):
         out = {iso: {} for iso in COUNTRIES}
         files = []
         for code, label in INDICATORS.items():
-            files.append(f"{code}.json")
-            data = json.loads((self.raw_dir / f"{code}.json").read_text())
+            rel = raw_rel(f"{code}.json")
+            files.append(rel)
+            data = json.loads((self.raw_dir / rel).read_text())
             rows = data[1] if isinstance(data, list) and len(data) > 1 and data[1] else []
             for r in rows:
-                iso = r["countryiso3code"]
+                iso = MAP_CODE.get(r["countryiso3code"] or r.get("country", {}).get("id"), r["countryiso3code"])
                 if iso in out and r["value"] is not None:
                     out[iso].setdefault(code, {})[r["date"]] = r["value"]
         latest = {}

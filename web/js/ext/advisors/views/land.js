@@ -1,4 +1,5 @@
 // Land advisor: land cover of the six countries, where each cover dominates, the provinces' make-up and farming.
+import { REGION_TEXT } from "../../../region.js";
 import { esc, fin, ratio } from "../core/util.js";
 import { pct, int, count3 } from "../core/fmt.js";
 import { shareBar, barList, donut, smallMultiples } from "../core/charts.js";
@@ -46,7 +47,7 @@ export function mount(ctx) {
   ]));
 
   // --- composition ----------------------------------------------------------------------------------------------
-  const cBody = section(el, { title: "무엇이 땅을 덮고 있나", kicker: "여섯 나라", note: "토지피복 유형별 땅의 비율(ESA CCI 2020, 모든 육각형 평균). 유형에 올리면 그것이 가장 큰 육각형이 밝아지고, 누르면 고정된다." });
+  const cBody = section(el, { title: "무엇이 땅을 덮고 있나", kicker: REGION_TEXT.group, note: "토지피복 유형별 땅의 비율(ESA CCI 2020, 모든 육각형 평균). 유형에 올리면 그것이 가장 큰 육각형이 밝아지고, 누르면 고정된다." });
   let pinned = null;
   const parts = [...LAND_KEYS.map((k) => ({ key: k, label: LAND_LABEL[k], value: share[k], color: LAND_COLOR[k], text: pct(share[k]) })), { key: "other", label: "기타 (나지, 모래, 빙설, 툰드라)", value: other, color: "#6c6358", text: pct(other) }].sort((a, b) => (a.key === "other") - (b.key === "other") || b.value - a.value);
   const domHighlight = (k, dim = true) => (dominant.has(k) ? { cells: new Set(dominant.get(k)), dimOthers: dim, color: LAND_COLOR[k] } : null);

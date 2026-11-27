@@ -9,6 +9,7 @@ from ..core import npgeo
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.paths import INTERIM
+from ..core.region import LEGACY_RAW
 from ..core.store import load_interim, save_interim
 
 REQUIRES = ["_world", "ghsl_pop", "kummu_gdp"]
@@ -45,13 +46,38 @@ def build() -> None:
     water = w["water"]
     # Bays and straits: GHSL people (and GDP) whose pixel centre falls in a water hex (Tokyo Bay, Osaka Bay, the Han
     # estuary) are moved to the neighbouring province hex holding the most people, so coastal cities keep them.
+    # Later maps send them to the province whose land fills most of that water hex (on a coast shared by two countries,
+    # Brunei's people stay in Brunei instead of joining Miri across the border); the first map keeps its rule.
+    coast_prov = None
+    if not LEGACY_RAW:
+        rz = np.load(INTERIM / "_world_raster.npz")
+        prov_r, km = rz["prov"], float(rz["km"])
+        rr, cc = np.nonzero(prov_r)
+        pc = npgeo.cell_at(grid, (cc + 0.5) * km, (rr + 0.5) * km)
+        ok = pc >= 0
+        P = int(prov_r.max()) + 1
+        cnt = np.bincount(pc[ok].astype(np.int64) * P + prov_r[rr[ok], cc[ok]], minlength=grid.size * P).reshape(grid.size, P)
+        coast_prov = cnt.argmax(axis=1) - 1  # -1: no province pixels in the hex
+        coast_prov[cnt.max(axis=1) == 0] = -1
+    best_cell = {}
+    for j, o in enumerate(owner):
+        if o >= 0 and (o not in best_cell or pop[j] > pop[best_cell[o]]):
+            best_cell[int(o)] = j
     moved = 0.0
     for i in range(grid.size):
         if water[i] == 0 or (pop[i] <= 0 and gdp[i] <= 0):
             continue
         nb = [j for j in grid.neighbours(i) if owner[j] >= 0]
+        if not nb and coast_prov is not None and coast_prov[i] >= 0 and best_cell.get(int(coast_prov[i]), -1) >= 0:
+            nb = [best_cell[int(coast_prov[i])]]  # an atoll far from any land hex (the Maldives): the province's main hex
         if not nb:
             continue
+        if coast_prov is not None and coast_prov[i] >= 0:
+            same = [j for j in nb if owner[j] == coast_prov[i]]
+            if not same:  # a two-ring search, still within the province
+                ring2 = {k for j in grid.neighbours(i) for k in grid.neighbours(j)}
+                same = [j for j in ring2 if owner[j] == coast_prov[i]]
+            nb = same or nb
         j = max(nb, key=lambda j: pop[j])
         moved += pop[i]
         for arr in (pop, pop15, gdp, gdp0):

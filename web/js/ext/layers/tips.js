@@ -1,5 +1,6 @@
 // Hover tooltips for the map-art layers (HTML strings; every data value is escaped). Each says where the number comes
 // from and the caveat that matters for it.
+import { COUNTRY_SHORT } from "../../region.js";
 import { esc, compact, int } from "../../format.js";
 import { FORT_KINDS, fortKind, WONDER_KINDS } from "../../render/art/sites.js";
 import { MODE_STYLE } from "../../render/art/improvements.js";
@@ -15,7 +16,7 @@ function usd(n) {
   if (a >= 1e4) return `$${(n / 1e4).toFixed(0)}만`;
   return `$${int(n)}`;
 }
-const COUNTRY = { KOR: "한국", PRK: "북한", CHN: "중국", JPN: "일본", RUS: "러시아", MNG: "몽골" };
+const COUNTRY = COUNTRY_SHORT;
 const HUB_NAME = { L: "주요 국제공항", M: "중형 공항", S: "군 겸용 공항" };
 const where = (o) => esc([o.state, COUNTRY[o.country]].filter(Boolean).join(", "));
 

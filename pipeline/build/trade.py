@@ -10,15 +10,15 @@ from collections import defaultdict
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.paths import WEB_DATA
-from ..core.region import BY_ISO3
+from ..core.region import BY_ISO3, TRADE_MIN_USD, TRADE_NOTE, TRADE_SOURCE, TRADE_ZONE_NAME, TRADE_ZONES
 from ..core.store import load_interim, write_web
 
-REQUIRES = ["_world", "comtrade", "cities.json", "infrastructure.json"]
+REQUIRES = ["_world", "comtrade", "imf_trade", "cities.json", "infrastructure.json"]
 PRODUCES = ["trade.json"]
 
-ZONES = ["KOR", "PRK", "CHN", "HKG", "JPN", "RUS", "MNG"]
-ZONE_NAME = {"HKG": "홍콩"}
-ANCHOR_CITY = {"HKG": "홍콩"}
+ZONES = TRADE_ZONES
+ZONE_NAME = TRADE_ZONE_NAME
+ANCHOR_CITY = {"HKG": "홍콩"}  # an economy inside a member country: anchored on this city
 HS_KO = {
     "01": "산 동물", "02": "육류", "03": "수산물", "04": "낙농품", "07": "채소", "08": "과일", "10": "곡물", "12": "유지 종자", "15": "동식물성 유지",
     "16": "육·어류 조제품", "17": "당류", "19": "곡물 조제품", "21": "기타 조제 식품", "22": "음료·주류", "24": "담배", "25": "소금·석재·시멘트",
@@ -34,7 +34,7 @@ HS_KO = {
 
 def build() -> None:
     w = load_interim("_world")
-    ct = load_interim("comtrade")
+    ct = load_interim("imf_trade" if TRADE_SOURCE == "imf" else "comtrade")
     cities = json.loads((WEB_DATA / "cities.json").read_text())
     infra = json.loads((WEB_DATA / "infrastructure.json").read_text())
     grid, proj, owner, water = HexGrid(**w["grid"]), MapProjection(**w["projection"]), w["owner"], w["water"]
@@ -63,8 +63,8 @@ def build() -> None:
     # Anchors: each zone's biggest city.
     anchor = {}
     for z in ZONES:
-        if z == "HKG":
-            c = next((c for c in cities if c["name"] == "홍콩"), None)
+        if z in ANCHOR_CITY:
+            c = next((c for c in cities if c["name"] == ANCHOR_CITY[z]), None)
         else:
             c = next((c for c in cities if c["country"] == z), None)
         if c:
@@ -112,7 +112,7 @@ def build() -> None:
 
     routes = []
     for (a, b), (v, src) in sorted(pair.items(), key=lambda kv: -kv[1][0]):
-        if a not in anchor or b not in anchor or v < 3e8:
+        if a not in anchor or b not in anchor or v < TRADE_MIN_USD:
             continue
         p = path(anchor[a]["cell"], anchor[b]["cell"])
         sea = sum(1 for c in p if water[c]) / max(1, len(p))
@@ -135,9 +135,9 @@ def build() -> None:
     used = {r["top_commodity"] for r in routes} | {hs for r in routes for hs, _ in r["top_commodities"]}
     print(f"    {len(routes)} routes; largest: " + ", ".join(f"{r['a']}-{r['b']} ${r['value_musd'] / 1e3:.0f}B" for r in routes[:5]))
     write_web("trade.json", {
-        "version": 1, "vintage": f"UN Comtrade {year}", "year": year, "sources": ["comtrade"],
-        "rule": f"여섯 나라와 홍콩 사이의 {year}년 상품 교역(수출 + 수입). 두 나라 가운데 큰 쪽의 신고값을 쓴다(러시아·북한은 자료를 내지 않아 "
-                "상대국 신고값). 3억 달러 이상인 쌍만 그린다. 남북 교역은 국제 교역 통계에 없다.",
+        "version": 1, "vintage": f"IMF IMTS {year}" if TRADE_SOURCE == "imf" else f"UN Comtrade {year}", "year": year,
+        "sources": ["imf_trade" if TRADE_SOURCE == "imf" else "comtrade"],
+        "rule": TRADE_NOTE.format(year=year),
         "path_note": "교역 통계에는 경로가 없다: 선은 두 나라의 가장 큰 도시를 고속도로·철도·바닷길을 따라 이은 그림일 뿐이다.",
         "units": {"value_musd": "백만 미국 달러(명목)"},
         "modes": [{"id": "truck", "name": "도로"}, {"id": "rail", "name": "철도·육로"}, {"id": "water", "name": "바닷길"}, {"id": "air", "name": "항공"},

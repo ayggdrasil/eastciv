@@ -7,6 +7,7 @@
 // the same largest-remainder method), a caption ("each figure ≈ 72K workers"), a read-out line that a hovered or
 // focused figure fills ("1 in 7 workers in San Jose is an engineer, coder or scientist (US: 1 in 14)"), and a thin
 // U.S. bar for comparison. A row Census left out is said so, never drawn as zeros.
+import { REGION_TEXT } from "../../region.js";
 import { esc, int, pct } from "../../format.js";
 import { compact } from "./fmt.js";
 import { CATEGORY_COLOR, figureCanvas, loadPainter } from "./figures.js";
@@ -57,7 +58,7 @@ function sentence(rowId, key, share, natShare, placeName, noun) {
   if (!a) return "";
   const ph = PHRASE[rowId]?.[key] || "이 무리에 듭니다";
   const reg = oneIn(natShare);
-  return `${placeName}의 ${noun[1]} ${a.text}은(는) ${ph}${reg ? ` (동북아 전체: ${reg.text})` : ""}`;
+  return `${placeName}의 ${noun[1]} ${a.text}은(는) ${ph}${reg ? ` (${REGION_TEXT.short} 전체: ${reg.text})` : ""}`;
 }
 
 function rowModel(rowDef, row, nat, groups, figuresN) {
@@ -106,11 +107,11 @@ export function citizensHtml(m, data) {
     }
     const legend = keys.map((k) => {
       const sh = row.shares?.[k], us = nat[rd.id]?.shares?.[k];
-      return `<span class="cv-cz-k${figs[k] ? "" : " zero"}" data-k="${esc(k)}" title="${esc(label[rd.id]?.[k] || k)}: ${sh != null ? pct(sh, 1) : "–"}${us != null ? ` (동북아 ${pct(us, 1)})` : ""}"><i style="background:${esc(CATEGORY_COLOR[rd.id]?.[k] || "#888")}"></i>${esc(SHORT[rd.id]?.[k] || k)} <small>${sh != null ? pct(sh, 0) : "–"}</small></span>`;
+      return `<span class="cv-cz-k${figs[k] ? "" : " zero"}" data-k="${esc(k)}" title="${esc(label[rd.id]?.[k] || k)}: ${sh != null ? pct(sh, 1) : "–"}${us != null ? ` (${REGION_TEXT.short} ${pct(us, 1)})` : ""}"><i style="background:${esc(CATEGORY_COLOR[rd.id]?.[k] || "#888")}"></i>${esc(SHORT[rd.id]?.[k] || k)} <small>${sh != null ? pct(sh, 0) : "–"}</small></span>`;
     }).join("");
-    const regBar = nat[rd.id]?.shares ? `<div class="cv-cz-us" title="동북아 여섯 나라 전체, 같은 순서"><span>전체</span><div>${keys.map((k) => {
+    const regBar = nat[rd.id]?.shares ? `<div class="cv-cz-us" title="${esc(REGION_TEXT.name)} ${esc(REGION_TEXT.group)} 전체, 같은 순서"><span>전체</span><div>${keys.map((k) => {
       const v = nat[rd.id].shares[k] || 0;
-      return v > 0 ? `<i style="flex:${v};background:${esc(CATEGORY_COLOR[rd.id]?.[k] || "#888")}" title="${esc(SHORT[rd.id]?.[k] || k)}: 동북아 전체 ${pct(v, 1)}"></i>` : "";
+      return v > 0 ? `<i style="flex:${v};background:${esc(CATEGORY_COLOR[rd.id]?.[k] || "#888")}" title="${esc(SHORT[rd.id]?.[k] || k)}: ${REGION_TEXT.short} 전체 ${pct(v, 1)}"></i>` : "";
     }).join("")}</div></div>` : "";
     const cap = `그림 하나 ≈ ${compact(per)}명 · 모두 ${compact(row.total)}명 (${esc(place)} 전체${row.year ? `, ${row.year}` : ""})`;
     return `<div class="cv-cz-row" data-row="${rd.id}" style="--n:${n}">${head}
@@ -128,7 +129,7 @@ export function citizensHtml(m, data) {
       ${chip(age.fertility, (v) => v.toFixed(2), "합계 출산율", `${place}의 합계 출산율 (세계은행)`)}
       ${chip(row0.urban_share, (v) => v.toFixed(0) + "%", "도시 거주", `${place} 인구 가운데 도시 거주 비율 (세계은행)`)}
     </div>
-    <p class="cv-warn">도시별 연령·직업 자료는 여섯 나라를 아우르는 하나의 출처가 없어, ${esc(place)} 전체의 구성을 그렸습니다. 아래 막대는 동북아 여섯 나라 전체입니다.</p>
+    <p class="cv-warn">도시별 연령·직업 자료는 ${esc(REGION_TEXT.group)}를 아우르는 하나의 출처가 없어, ${esc(place)} 전체의 구성을 그렸습니다. 아래 막대는 ${esc(REGION_TEXT.name)} ${esc(REGION_TEXT.group)} 전체입니다.</p>
     <div class="cv-cz">${rows}</div>
     <p class="cv-note">${esc(data.vintage || "세계은행")}. 그림은 반올림(최대 나머지 방식)해서 각 줄의 합이 맞습니다. 그림 위에 올리거나 누르면 비율이 나옵니다.</p>`;
 }
@@ -182,7 +183,7 @@ export function mountCitizens(host, m, data) {
       }
       const sh = row.shares?.[k], us = nat[rid]?.shares?.[k];
       const co = (m.nation.countries || []).find((x) => x.iso3 === m.city.country);
-      out.innerHTML = `${esc(sentence(rid, k, sh, us, co?.short || "이 나라", rd.noun))}<small>${sh != null ? pct(sh, 1) : "–"}${us != null ? ` · 동북아 전체 ${pct(us, 1)}` : ""}${row.counts?.[k] != null ? ` · ≈${compact(row.counts[k])}명` : ""}</small>`;
+      out.innerHTML = `${esc(sentence(rid, k, sh, us, co?.short || "이 나라", rd.noun))}<small>${sh != null ? pct(sh, 1) : "–"}${us != null ? ` · ${REGION_TEXT.short} 전체 ${pct(us, 1)}` : ""}${row.counts?.[k] != null ? ` · ≈${compact(row.counts[k])}명` : ""}</small>`;
       out.classList.add("on");
     };
     let pinned = null;

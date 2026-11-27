@@ -6,17 +6,42 @@ import urllib.request
 
 import numpy as np
 
-from ..core.region import LAT
+from ..core.region import LAT, LEGACY_RAW, lon_pieces
 from ..core.source import Source, SourceInfo
 from ._raster import cache_arrays
 
 YEAR = 2020
 VERSION = "v2.1.1"
-# 45° tiles covering the window (lat 10-83, lon 15-195 incl. Chukotka east of 180°).
-TILES = ["N00E000", "N00E045", "N00E090", "N00E135", "N45E000", "N45E045", "N45E090", "N45E135", "N45W180"]
+
+
+def _tile_name(lat0: int, lon0: int) -> str:
+    return f"{'N' if lat0 >= 0 else 'S'}{abs(lat0):02d}{'E' if lon0 >= 0 else 'W'}{abs(lon0):03d}"
+
+
+def _tiles() -> list[str]:
+    """The 45° tiles (named by their south-west corner) that cover the region window."""
+    out = []
+    for lat0 in range(-90, 90, 45):
+        if lat0 + 45 <= LAT[0] or lat0 >= LAT[1]:
+            continue
+        for lo, hi in lon_pieces():
+            for lon0 in range(-180, 180, 45):
+                if lon0 + 45 > lo and lon0 < hi:
+                    t = _tile_name(lat0, lon0)
+                    if t not in out:
+                        out.append(t)
+    return out
+
+
+# The first map listed its tiles by hand (no land of its six countries lies in N00W180).
+TILES = ["N00E000", "N00E045", "N00E090", "N00E135", "N45E000", "N45E045", "N45E090", "N45E135", "N45W180"] if LEGACY_RAW else _tiles()
 FACTOR = 8
 BLOB = "https://landcoverdata.blob.core.windows.net/esa-cci-lc/cog/{v}/{t}/{y}/C3S-LC-L4-LCCS-Map-300m-P1Y-{y}-{v}-{t}-lccs_class.tif"
 TOKEN_URL = "https://planetarycomputer.microsoft.com/api/sas/v1/token/esa-cci-lc"
+
+
+def _file(t: str) -> str:
+    return f"{YEAR}/{t}_x{FACTOR}.npz" if LEGACY_RAW else f"{YEAR}/{t}_x{FACTOR}_full.npz"
 
 
 class EsaCciLandCover(Source):
@@ -50,14 +75,14 @@ class EsaCciLandCover(Source):
                     tr = ds.transform
                     px = tr.a * FACTOR
                     north = tr.f
-                    # keep only the window's latitudes
-                    r0 = max(0, int((north - LAT[1]) / px))
-                    r1 = min(h, int((north - LAT[0]) / px) + 1)
+                    # the first map kept only its own latitudes; later maps cache whole tiles (shared by regions)
+                    r0 = max(0, int((north - LAT[1]) / px)) if LEGACY_RAW else 0
+                    r1 = min(h, int((north - LAT[0]) / px) + 1) if LEGACY_RAW else h
                     return {"lccs": a[r0:r1].astype(np.uint8), "west": np.float64(tr.c), "north": np.float64(north - r0 * px),
                             "px": np.float64(px)}
-            cache_arrays(self.id, f"{YEAR}/{t}_x{FACTOR}.npz", url, make, f"lccs_class at 1/{FACTOR} resolution, nearest", force=force)
+            cache_arrays(self.id, _file(t), url, make, f"lccs_class at 1/{FACTOR} resolution, nearest", force=force)
 
     def process(self):
-        files = [f"{YEAR}/{t}_x{FACTOR}.npz" for t in TILES]
+        files = [_file(t) for t in TILES]
         return {"vintage": f"ESA CCI / C3S land cover {YEAR} ({VERSION}), ~2.4 km sampling", "_files": files,
                 "tiles": [str(self.raw_dir / f) for f in files]}

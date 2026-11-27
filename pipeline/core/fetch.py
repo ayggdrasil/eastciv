@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import http.client
+import ssl
 import itertools
 import json
 import time
@@ -35,6 +36,21 @@ USER_AGENT = "eastciv-visualizer/0.1 (open data pipeline; python-urllib)"
 OFFLINE = False  # set by the CLI's --offline flag
 RETRIES = 3  # total attempts per download
 BACKOFF = 2.0  # seconds before the 2nd attempt; doubles each time
+
+
+def _ssl_context() -> ssl.SSLContext:
+    """The default trust store plus certifi's (installed with rasterio): some servers (api.imf.org) chain to roots that
+    the bundled Python lacks."""
+    ctx = ssl.create_default_context()
+    try:
+        import certifi
+        ctx.load_verify_locations(cafile=certifi.where())
+    except Exception:  # noqa: BLE001 - certifi is optional
+        pass
+    return ctx
+
+
+SSL_CONTEXT = _ssl_context()
 
 
 class OfflineError(RuntimeError):
@@ -62,7 +78,7 @@ def url_exists(url: str, timeout: int = 30) -> bool:
         raise OfflineError(f"--offline: cannot check {url}")
     for method, headers in (("HEAD", None), ("GET", {"Range": "bytes=0-0"})):
         try:
-            with urllib.request.urlopen(_request(url, method, headers), timeout=timeout) as r:
+            with urllib.request.urlopen(_request(url, method, headers), timeout=timeout, context=SSL_CONTEXT) as r:
                 if r.status in (200, 206):
                     return True
         except urllib.error.HTTPError as exc:
@@ -89,7 +105,7 @@ def _fetch_to(url: str, tmp: Path, timeout: int, headers: dict | None, expect_bi
     """
     digest = hashlib.sha256()
     size = 0
-    with urllib.request.urlopen(_request(url, headers=headers), timeout=timeout) as resp:
+    with urllib.request.urlopen(_request(url, headers=headers), timeout=timeout, context=SSL_CONTEXT) as resp:
         ctype = (resp.headers.get("Content-Type") or "").lower()
         length = resp.headers.get("Content-Length")
         identity = not resp.headers.get("Content-Encoding")
@@ -177,7 +193,7 @@ def _stream_prefix(url: str, tmp: Path, prefix: bytes, header_start: bytes, time
     (http.client's readline() returns b"" on a dropped connection instead of raising.)
     """
     digest, size, rows, inside, past_block, received = hashlib.sha256(), 0, 0, False, False, 0
-    with urllib.request.urlopen(_request(url), timeout=timeout) as resp, open(tmp, "wb") as out:
+    with urllib.request.urlopen(_request(url), timeout=timeout, context=SSL_CONTEXT) as resp, open(tmp, "wb") as out:
         length = resp.headers.get("Content-Length")
         identity = not resp.headers.get("Content-Encoding")
         header = resp.readline()

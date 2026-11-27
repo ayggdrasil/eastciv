@@ -48,7 +48,25 @@ svg.icon { display: inline-block; flex: none; }
   box-shadow: 0 2px 10px rgba(0,0,0,.5), inset 0 -3px 0 rgba(0,0,0,.25);
   font-variant-numeric: tabular-nums;
 }
-.brand { font-family: var(--serif); font-weight: bold; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-bright); white-space: nowrap; display: flex; align-items: center; flex: none; }
+.brand { font-family: var(--serif); font-weight: bold; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-bright); white-space: nowrap; display: flex; align-items: center; flex: none;
+  background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px 2px 2px; font-size: inherit; cursor: pointer; }
+.brand:hover, .brand[aria-expanded="true"] { border-color: rgba(201,164,92,.45); background: rgba(201,164,92,.08); }
+.brand:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 1px; }
+.brand-caret { font-size: 10px; margin-left: 5px; color: var(--gold); letter-spacing: 0; }
+.region-pop { position: fixed; top: 46px; left: 8px; z-index: 60; width: min(380px, calc(100vw - 16px)); padding: 10px; max-height: calc(100vh - 60px); overflow: auto; }
+.region-head { font-family: var(--serif); color: var(--gold-bright); letter-spacing: .12em; font-size: 12px; margin: 2px 4px 8px; }
+.region-list { display: grid; gap: 4px; }
+.region-item { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(201,164,92,.18);
+  background: rgba(255,255,255,.03); color: inherit; font: inherit; cursor: pointer; }
+.region-item:hover, .region-item:focus-visible { background: rgba(201,164,92,.12); border-color: rgba(201,164,92,.5); outline: none; }
+.region-item.current { border-color: var(--gold); background: rgba(201,164,92,.16); }
+.region-emblem { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #2a4d8f; border: 1px solid var(--gold); color: #fff; font-size: 14px; }
+.region-txt { display: grid; gap: 2px; min-width: 0; }
+.region-txt b { font-size: 14px; }
+.region-txt small { font-size: 11.5px; opacity: .72; line-height: 1.35; }
+.region-tag { font-style: normal; font-size: 10.5px; font-weight: normal; color: var(--gold-bright); border: 1px solid rgba(201,164,92,.5); border-radius: 3px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; }
+.region-ext { margin-left: auto; opacity: .7; }
+.region-foot { font-size: 11.5px; opacity: .7; margin: 8px 4px 2px; line-height: 1.45; }
 .brand-emblem { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #2a4d8f; border: 1px solid var(--gold); color: #fff; font-size: 13px; margin-right: 6px; box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
 .yields { display: flex; gap: 14px; flex: none; }
 .yield {

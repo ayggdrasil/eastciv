@@ -7,7 +7,7 @@ from collections import defaultdict
 
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
-from ..core.region import COUNTRIES
+from ..core.region import COUNTRIES, ID, RICE_NOTE
 from ..core.store import load_interim, write_web
 from ..core.paths import WEB_DATA
 import json
@@ -109,11 +109,11 @@ def build() -> None:
              growth, domain=[-0.2, 0.2], note="GHSL 격자 추계: 인구조사 경계와 건물 면적으로 나눈 값이라 작은 지역에서는 오차가 크다."),
         lens("gdp_pc", "prosperity", "1인당 GDP", "💵", "PPP 달러 / 명", "usd", "log", ["#3a1c0b", "#7a4413", "#b8781f", "#e3b23c", "#f6e27f", "#fffbe0"],
              "good", "kummu_gdp", "육각형의 GDP(PPP, 2024, Kummu 외) ÷ 2025년 인구. 지역 통계를 행정구역 2단계까지 나눈 추정이라 같은 시·군 안에서는 거의 같다.",
-             gdp_pc, icon="l-income", note="구매력평가(PPP) 기준. 북한은 나라 전체 값 하나뿐이다."),
+             gdp_pc, icon="l-income", note="구매력평가(PPP) 기준." + (" 북한은 나라 전체 값 하나뿐이다." if ID == "neasia" else "")),
         lens("gdp_density", "prosperity", "경제 밀도", "🏙️", "PPP 달러 / km²", "usd", "log", ["#0b0d1a", "#1f2a5a", "#3c4f9a", "#7a7fd0", "#c9b0f0", "#fff0ff"],
              "neutral", "kummu_gdp", "육각형의 GDP(PPP, 2024) ÷ 땅 넓이. 밤하늘에서 본 불빛처럼 경제 활동이 모인 곳을 보여 준다.", gdp_density),
         lens("agri_share", "prosperity", "1차 산업 비중", "🌾", "GDP 중 농림어업 비중", "pct", "linear", ["#141d05", "#2f4510", "#557019", "#84a02a", "#b8cf55", "#eef7b8"],
-             "neutral", "dose", "성·도의 GDP 가운데 농림어업 비중(DOSE, 2017-2019). DOSE가 없거나 일관성 검사에 걸린 나라(한국·러시아·몽골·북한·홍콩·마카오)는 세계은행 국가 비중.",
+             "neutral", "dose", "성·도의 GDP 가운데 농림어업 비중(DOSE, 2017-2019). DOSE가 없거나 일관성 검사에 걸린 나라" + ("(한국·러시아·몽골·북한·홍콩·마카오)" if ID == "neasia" else "") + "는 세계은행 국가 비중.",
              agri, icon="l-farmland", note="한 성·도 안에서는 모두 같은 값이다."),
         lens("industry_share", "prosperity", "2차 산업 비중", "🏭", "GDP 중 광공업·건설 비중", "pct", "linear", ["#1a0f08", "#4a2410", "#8a4a1c", "#c97a2e", "#eeb05a", "#ffe3a8"],
              "neutral", "dose", "성·도의 GDP 가운데 광공업·건설 비중. 출처는 1차 산업 비중과 같다.", ind, note="한 성·도 안에서는 모두 같은 값이다."),
@@ -122,7 +122,7 @@ def build() -> None:
              note="위키데이터의 충실도가 나라마다 크게 달라, 나라 사이 비교보다는 한 나라 안의 비교에 쓰는 것이 낫다."),
         lens("museums", "knowledge", "박물관 (100만 명당)", "🏛️", "박물관 / 100만 명", "float", "log", ["#1a1033", "#3d2466", "#6b3d8f", "#a5649c", "#d99a8f", "#f7dca0"],
              "good", "wikidata", "성·도 안에 있는 위키데이터의 박물관·미술관 수 ÷ 인구 × 100만.", muses,
-             note="위키데이터의 충실도가 나라마다 크게 달라(일본이 특히 촘촘하다) 나라 사이 비교는 조심해야 한다."),
+             note="위키데이터의 충실도가 나라마다 크게 달라" + ("(일본이 특히 촘촘하다)" if ID == "neasia" else "") + " 나라 사이 비교는 조심해야 한다."),
         lens("quakes", "hazards", "지진", "🌋", f"M5 이상 지진 수 (반경 {QUAKE_RADIUS_KM} km, {yrs[0]}-{yrs[1]})", "int", "log",
              ["#14161f", "#2e2a4a", "#5b3466", "#93405f", "#cf6a4a", "#f4b860"], "bad", "usgs_quakes",
              f"육각형 중심에서 {QUAKE_RADIUS_KM} km 안에 진앙이 있었던 규모 5.0 이상 지진의 수({yrs[0]}년-{q['as_of']}, USGS).",
@@ -138,7 +138,7 @@ def build() -> None:
         lens("farmland", "land", "농경지", "🚜", "땅 중 농경지 비율", "pct", "linear", ["#141d05", "#2f4510", "#557019", "#84a02a", "#b8cf55", "#eef7b8"],
              "neutral", "esa_cci_lc", "육각형 땅 가운데 농경지와 농경 모자이크의 비율(ESA CCI 2020).", farm, domain=[0, 1]),
         lens("paddy", "land", "논·관개 농지", "🍚", "땅 중 관개 농지 비율", "pct", "linear", ["#0f1a14", "#1f3a2c", "#2f6a4a", "#5fa06a", "#a8d47a", "#f0f7c0"],
-             "neutral", "esa_cci_lc", "육각형 땅 가운데 관개 농지(ESA CCI 등급 20)의 비율. 동아시아의 관개 농지는 대부분 논이다.", paddy, domain=[0, 0.8]),
+             "neutral", "esa_cci_lc", "육각형 땅 가운데 관개 농지(ESA CCI 등급 20)의 비율." + (" 동아시아의 관개 농지는 대부분 논이다." if ID == "neasia" else " 논만이 아니라 밭에 물을 대는 땅도 포함한다." if not RICE_NOTE else " 이 지역의 관개 농지는 논이 많다."), paddy, domain=[0, 0.8]),
         lens("developed", "land", "시가지", "🏗️", "땅 중 인공 지표 비율", "pct", "linear", ["#121218", "#2c2c3c", "#4b4b66", "#727294", "#a3a3c2", "#e2e2f0"],
              "neutral", "esa_cci_lc", "육각형 땅 가운데 인공 지표(ESA CCI 등급 190: 건물·도로)의 비율.", developed, domain=[0, 0.4], icon="l-developed"),
         lens("country", "people", "나라", "🏳️", "나라", "category", "linear", [c["color"] for c in COUNTRIES], "neutral", "natural_earth",

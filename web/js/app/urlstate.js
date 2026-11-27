@@ -1,4 +1,6 @@
-// Shareable URL state:  #lens=income&city=35620&state=06&at=x,y,zoom
+import { REGION, DEFAULT_REGION } from "../region.js";
+
+// Shareable URL state:  #r=europe&lens=income&city=35620&state=06&at=x,y,zoom   (r: the map; js/region.js)
 //   at = map-km centre (rounded) and zoom as log2(scale / home-fit scale), so a link frames the same area on any screen.
 // Lens or selection changes push a history entry (so Back undoes them); camera moves replace the current one.
 
@@ -14,6 +16,7 @@ export function parseHash(hash) {
 
 export function formatHash(o) {
   const parts = [];
+  if (REGION !== DEFAULT_REGION) parts.push(`r=${REGION}`);
   if (o.lens) parts.push(`lens=${encodeURIComponent(o.lens)}`);
   if (o.city) parts.push(`city=${encodeURIComponent(o.city)}`);
   if (o.state) parts.push(`state=${encodeURIComponent(o.state)}`);

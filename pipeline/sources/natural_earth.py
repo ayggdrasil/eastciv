@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..core.geo import geojson_lines, geojson_rings, load_geojson
-from ..core.region import ADM0_ALIASES, ISO3, in_window, wrap_lon
+from ..core.region import ADM0_ALIASES, ISO3, PROVINCE_COUNTRY, in_window, wrap_lon
 from ..core.source import Source, SourceInfo
 
 # Pinned to a release tag so the content (and sha256) cannot change under the same URL.
@@ -123,7 +123,7 @@ class NaturalEarth(Source):
         for f in self._features("ne_10m_admin_1_states_provinces"):
             p = f["properties"]
             a3 = p.get("adm0_a3")
-            iso3 = ADM0_ALIASES.get(a3, a3)
+            iso3 = PROVINCE_COUNTRY.get((a3, _s(p.get("name"))), ADM0_ALIASES.get(a3, a3))
             if iso3 not in ISO3:
                 continue
             polys = _polys(f["geometry"])
@@ -133,7 +133,8 @@ class NaturalEarth(Source):
                 "code": p.get("adm1_code"), "iso3": iso3, "a3": a3, "iso_3166_2": _s(p.get("iso_3166_2")),
                 "name": _s(p.get("name")) or _s(p.get("name_en")), "name_en": _s(p.get("name_en")),
                 "name_ko": _s(p.get("name_ko")), "name_local": _s(p.get("name_local")), "type_en": _s(p.get("type_en")),
-                "type": _s(p.get("type")), "region": _s(p.get("region")), "wikidata": _s(p.get("wikidataid")),
+                "type": _s(p.get("type")), "region": _s(p.get("region")), "geonunit": _s(p.get("geonunit")),
+                "wikidata": _s(p.get("wikidataid")),
                 "label": [wrap_lon(p["longitude"]), p["latitude"]] if p.get("longitude") is not None else None,
                 "polys": polys,
             })

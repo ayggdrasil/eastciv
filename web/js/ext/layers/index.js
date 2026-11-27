@@ -16,7 +16,7 @@ const TOGGLES = [
   { id: "hubs", label: "항구·공항", icon: "d-harbor", def: true, title: "Natural Earth의 주요 항구와 공항", layers: ["hubs"] },
   { id: "military", label: "군사 기지", icon: "m-army", def: false, title: "위키데이터에 실린 군사 기지 (요새로 표시)", layers: ["forts", "restricted", "plates"] },
   { id: "wonders", label: "불가사의", icon: "w-landmark", def: true, title: "유네스코 세계유산 (자연·문화)", layers: ["wonders", "protected", "plates"] },
-  { id: "trade", label: "교역로", icon: "t-trade", def: false, title: "여섯 나라와 홍콩 사이의 상품 교역 (UN Comtrade 2024)", layers: ["trade"] },
+  { id: "trade", label: "교역로", icon: "t-trade", def: false, title: "나라 사이의 상품 교역 (UN Comtrade 2024)", layers: ["trade"] },
 ];
 
 export function install(app) {

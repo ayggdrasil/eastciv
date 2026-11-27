@@ -31,5 +31,7 @@ def build() -> None:
             for m in [manifest[name]]
         ]
         vintage = payload.get("vintage")
+        if used == [] and vintage is None:
+            continue  # a source this region does not use (Comtrade on the Europe map, the IMF elsewhere)
         out.append({**s.info.to_dict(), "vintage": vintage, "files": files})
     write_web("sources.json", out)

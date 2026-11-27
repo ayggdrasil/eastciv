@@ -1,37 +1,78 @@
-"""The map's region: the six countries, their display names and colours, and the lon/lat window.
+"""The map's region: which countries, their display names and colours, the projection and the lon/lat window.
 
-Everything that is "which part of the world" lives here, so the sources and builders stay generic.
+Everything that is "which part of the world" lives in a profile module in core/regions/ (neasia, seasia, southasia,
+europe). This module loads the one named by the EASTCIV_REGION environment variable (default neasia; the CLI's
+--region flag sets it) and re-exports its settings, so the sources and builders stay generic.
 """
 
 from __future__ import annotations
 
-# Order = the order countries are listed in the UI. iso3 codes as in Natural Earth (ADM0_A3) and the World Bank.
-COUNTRIES = [
-    {"iso3": "KOR", "name": "대한민국", "short": "한국", "en": "South Korea", "capital": "서울", "color": "#3d6fc4", "emblem": "☯"},
-    {"iso3": "PRK", "name": "조선민주주의인민공화국", "short": "북한", "en": "North Korea", "capital": "평양", "color": "#8a52b0", "emblem": "★"},
-    {"iso3": "CHN", "name": "중화인민공화국", "short": "중국", "en": "China", "capital": "베이징", "color": "#d0453a", "emblem": "✦"},
-    {"iso3": "JPN", "name": "일본", "short": "일본", "en": "Japan", "capital": "도쿄", "color": "#ece3d2", "emblem": "●"},
-    {"iso3": "RUS", "name": "러시아 연방", "short": "러시아", "en": "Russia", "capital": "모스크바", "color": "#d9ad3c", "emblem": "✚"},
-    {"iso3": "MNG", "name": "몽골", "short": "몽골", "en": "Mongolia", "capital": "울란바토르", "color": "#2fa39a", "emblem": "◆"},
-]
+import importlib
+import os
+
+from .regions import ALL as ALL_REGIONS
+
+REGION = os.environ.get("EASTCIV_REGION", "neasia")
+if REGION not in ALL_REGIONS:
+    raise SystemExit(f"unknown region {REGION!r} (one of: {', '.join(ALL_REGIONS)})")
+_p = importlib.import_module(f".regions.{REGION}", __package__)
+
+ID: str = _p.ID
+NAME: str = _p.NAME
+EN: str = _p.EN
+SHORT: str = _p.SHORT
+GROUP: str = _p.GROUP
+GROUP_EN: str = _p.GROUP_EN
+COUNTRIES: list[dict] = _p.COUNTRIES
 ISO3 = [c["iso3"] for c in COUNTRIES]
 BY_ISO3 = {c["iso3"]: c for c in COUNTRIES}
 
-# Natural Earth files Hong Kong and Macau as their own map units; both are Special Administrative Regions of China,
-# so their admin-1 units are listed under China (as the UN statistics do).
-ADM0_ALIASES = {"HKG": "CHN", "MAC": "CHN"}
+ADM0_ALIASES: dict = getattr(_p, "ADM0_ALIASES", {})
+EXTRA_ECONOMIES: list = getattr(_p, "EXTRA_ECONOMIES", [])
+WB_CODES: dict = getattr(_p, "WB_CODES", {})
+PROVINCE_COUNTRY: dict = getattr(_p, "PROVINCE_COUNTRY", {})
+EXCLUDE: set = getattr(_p, "EXCLUDE", set())
+FOREIGN_PROVINCES: set = getattr(_p, "FOREIGN_PROVINCES", set())  # excluded provinces whose land is drawn foreign
+MERGE_A3: dict = getattr(_p, "MERGE_A3", {})
+GROUPING: dict = getattr(_p, "GROUPING", {})
+GROUP_KEY: dict = getattr(_p, "GROUP_KEY", {})
+GROUP_KO: dict = getattr(_p, "GROUP_KO", {})
+KO_SUFFIX: dict = getattr(_p, "KO_SUFFIX", {})
 
-# Projection: Albers equal-area conic centred on 105°E (central China, the middle of Russia's span from
-# Kaliningrad at 20°E to Chukotka at 170°W), standard parallels 25°N and 65°N.
-ALBERS = {"lat1": 25.0, "lat2": 65.0, "lat0": 45.0, "lon0": 105.0}
+ALBERS: dict = _p.ALBERS
+PROJECTION_KO: str = _p.PROJECTION_KO
+WRAP_WEST_OF: float = _p.WRAP_WEST_OF
+LON: tuple = _p.LON  # the data window: rasters, quakes and outlines are read for this whole box
+LAT: tuple = _p.LAT
+# Provinces whose label point lies outside this (narrower) box are overseas and left out; default: the data window.
+PROVINCE_LON: tuple = getattr(_p, "PROVINCE_LON", LON)
+PROVINCE_LAT: tuple = getattr(_p, "PROVINCE_LAT", LAT)
+HEX_KM: float = _p.HEX_KM
+MARGIN_KM: float = _p.MARGIN_KM
 
-# Longitudes west of this are wrapped east (+360) so Chukotka (east of 180°) stays next to the rest of Russia.
-WRAP_WEST_OF = -100.0
+RICE_COUNTRIES: set = getattr(_p, "RICE_COUNTRIES", set())
+RICE_NOTE: str = getattr(_p, "RICE_NOTE", "")
+COMTRADE_REPORTERS: list = getattr(_p, "COMTRADE_REPORTERS", ISO3)
+TRADE_ZONES: list = getattr(_p, "TRADE_ZONES", ISO3)
+TRADE_ZONE_NAME: dict = getattr(_p, "TRADE_ZONE_NAME", {})
+TRADE_NOTE: str = getattr(_p, "TRADE_NOTE", "")
+TRADE_MIN_USD: float = getattr(_p, "TRADE_MIN_USD", 3e8)
+TRADE_CHAPTER_PAIRS = getattr(_p, "TRADE_CHAPTER_PAIRS", None)
+TRADE_SOURCE: str = getattr(_p, "TRADE_SOURCE", "comtrade")  # or "imf" (IMF IMTS totals, no HS chapters)
 
-# lon/lat window that sources clip to (wrapped longitudes, so 190 = 170°W). Generous: the map rectangle
-# (the six countries plus a margin) is fitted inside it by the world builder.
-LON = (15.0, 195.0)
-LAT = (10.0, 83.0)
+ENERGY_MIN: dict = getattr(_p, "ENERGY_MIN", {})
+CITY_NOTE: str = getattr(_p, "CITY_NOTE", "")
+WIKIDATA_NOTE: str = getattr(_p, "WIKIDATA_NOTE", "나라마다 다르다")
+WIKIDATA_CHUNK: dict = getattr(_p, "WIKIDATA_CHUNK", {})
+WIKIDATA_AS_OF: str = getattr(_p, "WIKIDATA_AS_OF", "2026-11-27")
+PEDIA: list = getattr(_p, "PEDIA", [])
+FOREIGN_NOTE: str = getattr(_p, "FOREIGN_NOTE", "")
+LEGACY_RAW: bool = getattr(_p, "LEGACY_RAW", False)
+
+
+def raw_rel(rel: str) -> str:
+    """Where a region-specific raw file lives inside data/raw/<source>/ (the first map's files sit at the top)."""
+    return rel if LEGACY_RAW else f"{REGION}/{rel}"
 
 
 def wrap_lon(lon: float) -> float:
@@ -41,3 +82,15 @@ def wrap_lon(lon: float) -> float:
 def in_window(lon: float, lat: float, pad: float = 0.0) -> bool:
     lon = wrap_lon(lon)
     return LON[0] - pad <= lon <= LON[1] + pad and LAT[0] - pad <= lat <= LAT[1] + pad
+
+
+def in_province_window(lon: float, lat: float) -> bool:
+    lon = wrap_lon(lon)
+    return PROVINCE_LON[0] <= lon <= PROVINCE_LON[1] and PROVINCE_LAT[0] <= lat <= PROVINCE_LAT[1]
+
+
+def lon_pieces(east_edge: float = 180.0) -> list[tuple[float, float]]:
+    """The window's longitudes as plain -180..180 ranges: two pieces when it runs east past 180° (Chukotka)."""
+    if LON[1] > 180.0:
+        return [(LON[0], east_edge), (-180.0, LON[1] - 360.0)]
+    return [(LON[0], LON[1])]

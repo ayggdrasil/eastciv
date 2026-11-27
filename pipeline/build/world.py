@@ -14,15 +14,16 @@ import numpy as np
 from ..core import npgeo
 from ..core.geo import MapProjection
 from ..core.hexgrid import SQRT3, HexGrid
-from ..core.region import BY_ISO3, COUNTRIES, ISO3
+from ..core.region import ALBERS, COUNTRIES, EN, FOREIGN_NOTE, GROUP, HEX_KM, ID, ISO3, MARGIN_KM as _MARGIN_KM, NAME, PEDIA, PROJECTION_KO, SHORT
+from ..core.region import FOREIGN_PROVINCES
 from ..core.store import load_interim, save_interim, write_web
 from .regions import load_provinces
 
 REQUIRES = ["natural_earth", "etopo", "esa_cci_lc"]
 PRODUCES = ["_world", "world.json"]
 
-HEX_RADIUS_KM = 30.0
-MARGIN_KM = 200.0
+HEX_RADIUS_KM = HEX_KM
+MARGIN_KM = _MARGIN_KM
 RASTER_KM = 2.0
 
 WATER, FOREIGN = -1, -2
@@ -71,17 +72,17 @@ for k, v in LCCS.items():
 
 COVER = [
     (1, "forest_deciduous", "활엽수림", "#4f7a35", [50, 60, 61, 62], "산림이 가장 큰 무리이고 그중 활엽수(낙엽·상록 활엽, 50-62)가 가장 많다."),
-    (2, "forest_evergreen", "침엽수림 (타이가)", "#2f5a3a", [70, 71, 72, 80, 81, 82], "산림이 가장 큰 무리이고 침엽수(상록 70-72, 낙엽송 같은 낙엽 침엽 80-82)가 가장 많다."),
+    (2, "forest_evergreen", "침엽수림 (타이가)" if ID == "neasia" else "침엽수림", "#2f5a3a", [70, 71, 72, 80, 81, 82], "산림이 가장 큰 무리이고 침엽수(상록 70-72, 낙엽송 같은 낙엽 침엽 80-82)가 가장 많다."),
     (3, "forest_mixed", "혼효림", "#43703f", [90, 100], "산림이 가장 큰 무리이고 혼효림(90)이나 나무가 절반 넘는 모자이크(100)가 가장 많다."),
     (4, "scrub", "관목·사막", "#c9b07a", [120, 121, 122, 150, 151, 152, 153], "관목지(120-122)와 식생이 드문 땅(150-153)이 가장 큰 무리: 사막 주변, 고원 초원의 메마른 땅."),
-    (5, "grassland", "초원", "#a9b35a", [110, 130], "초지(130)와 풀이 절반 넘는 모자이크(110)가 가장 큰 무리: 몽골·내몽골의 스텝."),
+    (5, "grassland", "초원", "#a9b35a", [110, 130], "초지(130)와 풀이 절반 넘는 모자이크(110)가 가장 큰 무리: 스텝과 목초지." if ID != "neasia" else "초지(130)와 풀이 절반 넘는 모자이크(110)가 가장 큰 무리: 몽골·내몽골의 스텝."),
     (6, "pasture", "농경·자연 혼합지", "#8fb04e", [40], "자연 식생이 절반 넘는 농경 모자이크(40)가 가장 큰 무리."),
     (7, "cropland", "농경지", "#c2b84e", [10, 11, 12, 20, 30], "농경지(천수답 10-12, 관개 20, 농경 우세 모자이크 30)가 가장 큰 무리."),
     (8, "wetland", "습지", "#4f8a6e", [160, 170, 180], "침수 산림·관목·초지(160-180)가 가장 큰 무리."),
     (9, "urban", "도시", "#8a8378", [190], f"인공 지표(190)가 육각형 땅의 {round(URBAN_MIN_SHARE * 100)}% 이상이면, 나머지가 무엇이든 도시."),
     (10, "barren", "나지", "#bfae95", [200, 201, 202], "맨땅(200-202: 바위, 모래, 고비 사막)이 가장 큰 무리."),
     (11, "ice", "빙설", "#e8eef2", [220], "만년설·빙하(220)가 가장 큰 무리."),
-    (12, "tundra", "툰드라", "#a3a68c", [140], "지의류·이끼(140)가 가장 큰 무리: 북극해 연안의 툰드라."),
+    (12, "tundra", "툰드라", "#a3a68c", [140], "지의류·이끼(140)가 가장 큰 무리: 북극해 연안의 툰드라." if ID == "neasia" else "지의류·이끼(140)가 가장 큰 무리: 툰드라와 고산 황무지."),
 ]
 COVER_NOTE = (
     "ESA CCI / C3S 2020 토지피복(300 m)을 약 2.4 km 간격으로 표본 추출해 육각형마다 약 400점을 센다. 물(210)과 자료 없음은 "
@@ -96,6 +97,10 @@ DOMINANT = [  # (cover id, groups); dict order breaks ties
     ("forest", (G_BL_EVER, G_BL_DEC, G_NL_EVER, G_NL_DEC, G_MIXED, G_MOS_TREE)), (7, (G_CROP, G_IRR)), (6, (G_MOSAIC_CROP,)),
     (5, (G_GRASS, G_MOS_HERB)), (4, (G_SHRUB, G_SPARSE)), (8, (G_WET,)), (10, (G_BARE,)), (11, (G_ICE,)), (12, (G_LICHEN,)),
 ]
+
+
+def _lat(v: float) -> str:
+    return f"{abs(v):g}°{'N' if v >= 0 else 'S'}"
 
 
 def classify_relief(mean: float, std: float) -> int:
@@ -230,7 +235,7 @@ def build() -> None:
     provinces = load_provinces(ne)
     print(f"    {len(provinces)} provinces: " + ", ".join(f"{c['iso3']} {sum(p['iso3'] == c['iso3'] for p in provinces)}" for c in COUNTRIES))
 
-    # Projection: fit the six countries with a margin.
+    # Projection: fit the region's countries with a margin.
     probe = MapProjection(0, 0, 0)
     xs, ys = [], []
     for p in provinces:
@@ -277,10 +282,10 @@ def build() -> None:
     land_r = rasterize([(g, v) for _, g, v in cshapes], out_shape=(H, W), transform=tr, fill=0, dtype="uint8")
     lshapes = [poly_geom(pl)[1] for l in ne["lakes"] for pl in l["polys"]]
     lake_r = rasterize([(g, 1) for g in lshapes], out_shape=(H, W), transform=tr, fill=0, dtype="uint8")
-    # Crimea & Sevastopol: Natural Earth's admin-0 draws them in Ukraine; their admin-1 lists them under Russia.
-    # They are dropped from provinces above, so make sure the land raster calls them foreign, not a gap.
+    # Crimea & Sevastopol on the Northeast Asia map: Natural Earth's admin-0 draws them in Ukraine; their admin-1 lists
+    # them under Russia. They are dropped from provinces above, so make sure the land raster calls them foreign.
     for p in ne["provinces"]:
-        if (p["iso3"], p["name"]) in (("RUS", "Crimea"), ("RUS", "Sevastopol")):
+        if (p["iso3"], p["name"]) in FOREIGN_PROVINCES:
             g = [(poly_geom(pl)[1], 1) for pl in p["polys"]]
             land_r = np.where(rasterize(g, out_shape=(H, W), transform=tr, fill=0, dtype="uint8") > 0, 1, land_r).astype(np.uint8)
 
@@ -522,7 +527,9 @@ def build() -> None:
         "cover": cover, "pct": pct, "tables": tables, "states": states_out, "counties": states_out and [
             {"geoid": p["id"], "name": p["ko"]} for p in provinces],
         "countries": countries_out, "rivers": rivers,
-        "region": {"name": "동북아시아", "en": "Northeast Asia", "projection": "Albers equal-area conic, 105°E, parallels 25°N/65°N"},
+        "region": {"id": ID, "name": NAME, "en": EN, "short": SHORT, "group": GROUP, "hex_km": HEX_RADIUS_KM,
+                   "projection": f"Albers equal-area conic, {ALBERS['lon0']:g}°E, parallels {_lat(ALBERS['lat1'])}/{_lat(ALBERS['lat2'])}",
+                   "projection_ko": PROJECTION_KO, "notes": PEDIA, "foreign": FOREIGN_NOTE},
     }
     write_web("world.json", world)
     from ..core.paths import INTERIM

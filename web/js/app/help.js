@@ -15,6 +15,7 @@ const ROWS = [
   ["탐색", [
     [["도시 클릭"], "도시 화면 열기"],
     [["땅 클릭"], "그 성·도 열기"],
+    [["지역 이름"], "왼쪽 위: 다른 지도 (동북아·동남아·남아시아·유럽·미국 원작)"],
     [["/", `${MOD} K`], "도시와 지역 검색"],
     [["L", "Shift L"], "다음 / 이전 렌즈"],
     [["범례"], "눈금 위에 올리거나 끌어 그 구간만 보기"],
@@ -39,7 +40,7 @@ export function initHelp() {
         <div class="help-row"><span class="keys">${keys.map((k) => `<kbd>${k}</kbd>`).join("")}</span><span>${what}</span></div>`).join("")}
       </section>`).join("")}</div>
     <p class="help-foot">모든 숫자는 공개 데이터로 거슬러 올라갑니다: 출처는 <b>연감</b>에 있습니다.
-      The link in the address bar always reopens this exact view.
+      주소창의 링크는 언제나 지금 이 화면(지도, 렌즈, 선택, 시점)을 다시 엽니다.
       화면 코드는 Andrej Karpathy의 <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a>를 바탕으로 하며, MIT 라이선스(Copyright © 2026 Andrej Karpathy)를 따릅니다. 소스: <a href="https://github.com/ayggdrasil/eastciv" target="_blank" rel="noopener">github.com/ayggdrasil/eastciv</a>.</p>`;
 
   const close = () => {

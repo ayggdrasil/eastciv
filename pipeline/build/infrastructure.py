@@ -15,6 +15,7 @@ from collections import Counter, defaultdict
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.paths import WEB_DATA
+from ..core.region import ID
 from ..core.store import load_interim, load_interim_payload, write_web
 
 REQUIRES = ["_world", "natural_earth_roads", "cities.json", "states.json"]
@@ -32,9 +33,9 @@ HUBS = {"L": "주요 국제공항", "M": "중형 공항", "S": "소형·군용 �
 RULES = {
     "roads": "Natural Earth 1:10m 도로를 4 km마다 표본 추출해 육각형 중심끼리의 연결로 바꿨다. 0등급: Natural Earth가 고속도로"
              "(expressway)로 표시한 모든 도로. 1등급: 축척 등급 6 이하의 주요 간선도로와 4 이하의 일반 도로(시베리아 연방도로 등) 가운데 "
-             "고속도로가 이미 지나지 않는 연결. 선형은 일반화된 지도 그림이며 교통량 자료가 없다.",
+             "고속도로가 이미 지나지 않는 연결. 선형은 일반화된 지도 그림이며 교통량 자료가 없다.".replace("시베리아 연방도로", "시베리아 연방도로" if ID == "neasia" else "장거리 국도"),
     "rail": f"Natural Earth 1:10m 철도 가운데 축척 등급 {RAIL_MAX_SCALERANK} 이하. 등급 {RAIL_MAIN_SCALERANK} 이하는 간선. "
-            "중국의 고속철도망 대부분과 최근 개통 노선은 Natural Earth에 없다.",
+            + ("중국의 고속철도망 대부분과 최근 개통 노선은 Natural Earth에 없다." if ID == "neasia" else "고속철도 대부분과 최근 개통 노선은 Natural Earth에 없다."),
     "ports": "Natural Earth 1:10m 항구. 물동량 자료가 없어 Natural Earth의 축척 등급(작을수록 중요) 순으로 정렬했다.",
     "airports": "Natural Earth 1:10m 공항 가운데 주요(major)·중형(mid) 공항과 군 겸용 공항. 승객 수 자료는 없다.",
 }

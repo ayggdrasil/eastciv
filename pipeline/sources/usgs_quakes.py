@@ -2,13 +2,13 @@
 
 import csv
 
-from ..core.region import LAT, LON, wrap_lon
+from ..core.region import LAT, lon_pieces, raw_rel, wrap_lon
 from ..core.source import Source, SourceInfo
 
 MIN_MAG = 5.0
 PERIODS = [(1976, 1990), (1990, 2000), (2000, 2008), (2008, 2016), (2016, 2026)]
 AS_OF = "2026-11-25"
-LON_PIECES = [(LON[0], 180.0), (-180.0, LON[1] - 360.0)]
+LON_PIECES = lon_pieces()
 
 
 def _url(y0, y1, lon):
@@ -19,7 +19,7 @@ def _url(y0, y1, lon):
 
 
 def _file(y0, y1, lon):
-    return f"quakes_M{MIN_MAG:g}_{y0}_{y1}_lon{lon[0]:g}_{lon[1]:g}.csv"
+    return raw_rel(f"quakes_M{MIN_MAG:g}_{y0}_{y1}_lon{lon[0]:g}_{lon[1]:g}.csv")
 
 
 class UsgsQuakes(Source):

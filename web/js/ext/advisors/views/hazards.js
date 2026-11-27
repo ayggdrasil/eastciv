@@ -1,4 +1,5 @@
 // Hazards advisor: earthquakes of magnitude 5 and above since 1976 (USGS), by country and province, and the strongest.
+import { REGION_TEXT } from "../../../region.js";
 import { esc, fin } from "../core/util.js";
 import { int, count3 } from "../core/fmt.js";
 import { barList, stackedBars, sizeLegend } from "../core/charts.js";
@@ -69,8 +70,8 @@ export async function mount(ctx) {
   tBody.insertAdjacentHTML("beforeend", sizeLegend([7, 8, 9].map(val), (v) => 20 * Math.sqrt(v / val(9.1)), (v) => `M${(Math.log10(v) + 7).toFixed(0)}`, "원 = 규모"));
 
   // --- by year --------------------------------------------------------------------------------------------------
-  const yBody = section(el, { title: "해마다", note: "여섯 나라 땅(과 연안)의 M5+ 지진 수. 2011년 동일본 대지진(M9.1)의 여진이 그해를 압도한다." });
-  const yrs = (dz.by_year || []).map((y) => ({ key: String(y.year), label: String(y.year), parts: Object.fromEntries(["JPN", "CHN", "RUS", "KOR", "PRK", "MNG"].map((k) => [k, y[k] || 0])) }));
+  const yBody = section(el, { title: "해마다", note: `${REGION_TEXT.group} 땅(과 연안)의 M5+ 지진 수.${COUNTRY_SHORT.JPN ? " 2011년 동일본 대지진(M9.1)의 여진이 그해를 압도한다." : COUNTRY_SHORT.IDN ? " 2004년 수마트라-안다만 지진(M9.1)의 여진이 그 뒤 몇 해를 압도한다." : ""}` });
+  const yrs = (dz.by_year || []).map((y) => ({ key: String(y.year), label: String(y.year), parts: Object.fromEntries((data.countries || []).map((c) => [c.iso3, y[c.iso3] || 0])) }));
   const keys = (data.countries || []).map((c) => ({ key: c.iso3, label: c.short, color: c.color }));
   stackedBars(yBody, { rows: yrs.slice(-25).reverse(), keys, fmt: (v) => int(v), ariaLabel: "연도별 지진", compact: true });
 

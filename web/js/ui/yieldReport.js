@@ -3,6 +3,7 @@
 //
 // The first half is pure data (statDefs, buildReport): plain objects from nation.json, states.json, cities.json and
 // lenses.json, no DOM, so it is easy to check from the console (`window.__app.reports`). The second half renders.
+import { REGION_TEXT } from "../region.js";
 import { compact, dollars, esc, int, money, pct } from "../format.js";
 import { icon, glyph } from "./icon.js";
 
@@ -58,7 +59,7 @@ export function statDefs(nation) {
   return [
     {
       key: "population", label: "인구", name: "인구", color: "#e8dcc0", iconId: "pop", emoji: "👥", unit: "people",
-      description: "2025년 거주 인구: 여섯 나라의 육각형마다 GHS-POP 격자를 더한 값(바다 육각형에 떨어진 사람은 이웃한 육지로 옮겼다).",
+      description: `2025년 거주 인구: ${REGION_TEXT.group}의 육각형마다 GHS-POP 격자를 더한 값(바다 육각형에 떨어진 사람은 이웃한 육지로 옮겼다).`,
       source: "GHS-POP R2023A (2025)", value: n.population ?? null,
     },
     ...yields,

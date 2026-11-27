@@ -10,6 +10,7 @@ from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, write_web
 from ..core.paths import WEB_DATA
+from ..core.region import RICE_COUNTRIES, RICE_NOTE
 from .energy import PLANT_TYPES, select_plants
 import json
 
@@ -17,7 +18,6 @@ REQUIRES = ["_world", "wri_power", "wikidata", "cities.json", "states.json"]
 PRODUCES = ["resources.json"]
 
 RICE_MIN_PCT = 50
-RICE_COUNTRIES = {"CHN", "JPN", "KOR", "PRK"}
 
 # Wikidata mines → type, by keyword in the item's class labels, products and English name (first match wins).
 MINERALS = [
@@ -37,7 +37,6 @@ MINERALS = [
     ("molybdenum", "mineral", "몰리브덴·텅스텐 광산", "🔩", "#6f7f8f", [r"\bmolybdenum\b", r"\btungsten\b", r"\btin\b"]),
     ("mine", "mineral", "기타 광산", "⚒️", "#9a8a6a", [r"\bmine\b", r"\bquarry\b", r"\bpit\b"]),
 ]
-COUNTRY_KO = {"KOR": "한국", "PRK": "북한", "CHN": "중국", "JPN": "일본", "RUS": "러시아", "MNG": "몽골"}
 
 
 def build() -> None:
@@ -102,7 +101,7 @@ def build() -> None:
                       "cbsa": city_of.get(cell), "country": it.get("iso3"), "qid": it["qid"]})
 
     types.append({"id": "rice", "name": "논 (관개 농지)", "category": "agri", "emoji": "🌾", "icon": "r-rice", "color": "#b9d36a", "unit": "% of hex",
-                  "description": f"한국·북한·중국·일본에서 관개 농지(ESA CCI 등급 20: 동아시아에서는 대부분 논)가 육각형 땅의 {RICE_MIN_PCT}% 이상인 곳. 값은 그 비율(%).",
+                  "description": f"{RICE_NOTE}가 육각형 땅의 {RICE_MIN_PCT}% 이상인 곳. 값은 그 비율(%).",
                   "source": "esa_cci_lc"})
     irr = w["extra_pct"]["irrigated"]
     for i, o in enumerate(owner):

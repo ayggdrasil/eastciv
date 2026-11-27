@@ -44,5 +44,5 @@ class WriPower(Source):
                     plants.append({"id": r["gppd_idnr"], "iso3": iso, "name": r["name"], "mw": mw, "fuel": r["primary_fuel"],
                                    "other_fuel": r["other_fuel1"] or None, "year": float(r["commissioning_year"]) if r["commissioning_year"] else None,
                                    "owner": r["owner"] or None, "lat": lat, "lon": round(wrap_lon(lon), 4)})
-        print(f"    {len(plants)} plants in the six countries")
+        print(f"    {len(plants)} plants in the region")
         return {"vintage": "WRI Global Power Plant Database v1.3 (2021)", "_files": [FILE], "plants": plants}

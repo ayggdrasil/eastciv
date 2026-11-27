@@ -25,8 +25,15 @@ PLANT_TYPES = [
     {"id": "solar", "fuel": ["Solar"], "mode": "hex", "min_mw": 300, "name": "태양광 단지", "emoji": "☀️", "color": "#ffc93c",
      "rule": "한 육각형 안의 태양광 설비가 합쳐서 300 MW 이상인 곳."},
 ]
+# Regions with fewer big plants than China lower the coal and gas thresholds (core/regions/*.py ENERGY_MIN).
+from ..core.region import ENERGY_MIN  # noqa: E402
+
+for _t in PLANT_TYPES:
+    if _t["id"] in ENERGY_MIN and ENERGY_MIN[_t["id"]] != _t["min_mw"]:
+        _t["min_mw"] = ENERGY_MIN[_t["id"]]
+        _t["rule"] = f"설비용량 {_t['min_mw']:,} MW 이상의 {_t['name']} 발전소."
 BY_FUEL = {f: t for t in PLANT_TYPES for f in t["fuel"]}
-WRI_NOTE = ("WRI 세계 발전소 데이터베이스 v1.3(2021)에 실린 발전소만 센다. 2021년 이후 지어진 발전소(특히 중국의 최근 태양광·풍력)는 "
+WRI_NOTE = ("WRI 세계 발전소 데이터베이스 v1.3(2021)에 실린 발전소만 센다. 2021년 이후 지어진 발전소(특히 최근의 태양광·풍력)는 "
             "빠져 있고, 기준 미만의 발전소는 지도에 없다. 그러므로 이 합계는 그 지역의 전체 발전 설비용량이 아니다.")
 
 

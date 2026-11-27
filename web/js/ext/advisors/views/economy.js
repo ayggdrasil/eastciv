@@ -1,4 +1,5 @@
 // Economy advisor: GDP of the six countries (PPP and nominal), what they make, and the provinces and cities that lead.
+import { REGION_TEXT } from "../../../region.js";
 import { esc, fin } from "../core/util.js";
 import { pct, int, count3, money, signedPct } from "../core/fmt.js";
 import { barList, stackedBars } from "../core/charts.js";
@@ -18,10 +19,10 @@ export function mount(ctx) {
   el.insertAdjacentHTML("beforeend", tiles([
     { label: "GDP (PPP)", value: money(nat.gdp), sub: `${nat.gdp_year || ""} · Kummu 외` },
     { label: "명목 GDP", value: money(nat.gdp_nominal_usd), sub: "세계은행, 미국 달러" },
-    { label: "1인당 (PPP)", value: money(nat.gdp_per_capita), sub: "여섯 나라 평균" },
+    { label: "1인당 (PPP)", value: money(nat.gdp_per_capita), sub: `${REGION_TEXT.group} 평균` },
   ]));
 
-  const cBody = section(el, { title: "나라별 GDP", note: "구매력평가(PPP) GDP와 명목 GDP. PPP는 같은 돈으로 살 수 있는 양을 맞춘 값이라 물가가 싼 나라(중국·러시아·북한)에서 명목보다 크다." });
+  const cBody = section(el, { title: "나라별 GDP", note: "구매력평가(PPP) GDP와 명목 GDP. PPP는 같은 돈으로 살 수 있는 양을 맞춘 값이라 물가가 싼 나라" + (REGION_TEXT.short === "동북아" ? "(중국·러시아·북한)" : "") + "에서 명목보다 크다." });
   let gmode = "ppp";
   const gHost = document.createElement("div");
   segmented(cBody, { label: "기준", value: gmode, options: [{ value: "ppp", label: "PPP" }, { value: "nominal", label: "명목" }, { value: "pc", label: "1인당 PPP" }], onChange: (v) => { gmode = v; drawG(); } });
@@ -34,7 +35,7 @@ export function mount(ctx) {
       text: (c, v) => money(v),
       sub: (c) => (gmode === "ppp" ? `명목 ${money(c.gdp_nominal_usd)}` : gmode === "nominal" ? `${c.gdp_nominal_year || ""}${c.iso3 === "PRK" ? " · 자료 없음" : ""}` : `명목 1인당 ${money(wbv(c, "NY.GDP.PCAP.CD"))}`),
     });
-    if (gmode === "nominal") gHost.insertAdjacentHTML("beforeend", `<p class="adv-note">세계은행은 북한의 GDP를 내지 않는다. 중국에는 홍콩·마카오를 더했다.</p>`);
+    if (gmode === "nominal" && REGION_TEXT.short === "동북아") gHost.insertAdjacentHTML("beforeend", `<p class="adv-note">세계은행은 북한의 GDP를 내지 않는다. 중국에는 홍콩·마카오를 더했다.</p>`);
   }
   drawG();
 

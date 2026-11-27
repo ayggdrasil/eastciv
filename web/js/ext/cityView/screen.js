@@ -2,6 +2,7 @@
 // Citizens (figure rows from citizens.json: the country's national mix), Districts (districts.json, rule-based),
 // Economy, Resources and Compare. Plain HTML strings + inline SVG charts; render(el, model, handlers) fills `el`.
 // The citizens and districts files load on demand (h.loadData) and fill their sections when they arrive.
+import { REGION_TEXT } from "../../region.js";
 import { esc, int, pct } from "../../format.js";
 import { compact, money, popShort, yieldValue } from "./fmt.js";
 import { icon, glyph } from "../../ui/icon.js";
@@ -258,7 +259,7 @@ function compare(m) {
   return `
   <section class="cv-sec" id="cv-compare" data-sec="compare" aria-labelledby="cv-h-compare">
     <h3 id="cv-h-compare">${icon("layers", "⚖️", { size: 15 })}비교</h3>
-    <p class="cv-lead">인구가 가장 비슷한 도시 ${m.peers.length}곳 (여섯 나라 전체). 누르면 열립니다.</p>
+    <p class="cv-lead">인구가 가장 비슷한 도시 ${m.peers.length}곳 (${esc(REGION_TEXT.group)} 전체). 누르면 열립니다.</p>
     <div class="cv-seg" role="group" aria-label="지표">
       <button type="button" data-set="size" aria-pressed="true">크기와 부</button>
       <button type="button" data-set="culture" aria-pressed="false">과학·문화</button>

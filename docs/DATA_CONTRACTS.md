@@ -1,6 +1,9 @@
 # Data contracts (v2)
 
-The pipeline (Python) and the browser (web/js) agree on these files in `web/data/`. Change a contract here first, then on
+The pipeline (Python) and the browser (web/js) agree on these files in `web/data/<region>/` (one folder per map:
+`neasia`, `seasia`, `southasia`, `europe`; `pipeline ... --region <id>` builds one, `web/js/region.js` picks one from the
+URL's `r`). `world.json` and `nation.json` carry a `region` object (`id`, `name`, `short`, `group`, `hex_km`, `projection_ko`,
+`notes`, `foreign`) that the UI uses for every region-specific sentence. Change a contract here first, then on
 both sides. All coordinates are **map km**: Albers equal-area, origin top-left, y **down** (see `pipeline/core/geo.py`).
 Per-cell arrays have length `grid.cols * grid.rows`, with index `row * cols + col` (pointy-top, odd-r layout, see
 `pipeline/core/hexgrid.py` ⇄ `web/js/hex.js`). `null` always means "no data". Never write `0` as a stand-in for "unknown".

@@ -10,6 +10,7 @@ from collections import defaultdict
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.paths import WEB_DATA
+from ..core.region import GROUP
 from ..core.store import load_interim, write_web
 
 REQUIRES = ["_world", "wikidata", "cities.json", "states.json"]
@@ -78,7 +79,7 @@ def build() -> None:
     write_web("wonders.json", {
         "version": 1, "vintage": {"heritage": f"Wikidata, queried {wd.get('as_of')}"}, "sources": ["wikidata"],
         "rules": [{"id": "world_heritage", "kind": "landmark", "kinds": ["natural", "landmark"], "year": None,
-                   "text": "여섯 나라의 유네스코 세계유산 전부(위키데이터의 세계유산 지정 Q9259 + 세계유산 번호). 여러 구성 유산으로 된 곳은 한 번만 세고 "
+                   "text": f"{GROUP}의 유네스코 세계유산 전부(위키데이터의 세계유산 지정 Q9259 + 세계유산 번호). 여러 구성 유산으로 된 곳은 한 번만 세고 "
                            "대표 지점에 둔다. 기준 (vii)-(x)만 있으면 자연유산, 둘 다 있으면 복합유산(자연으로 표시), 나머지는 문화유산. "
                            "순서는 등재 연도순."}],
         "national": {"world_heritage": len(out), "by_country": dict(counts)},

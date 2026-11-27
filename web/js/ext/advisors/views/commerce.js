@@ -1,9 +1,10 @@
 // Commerce advisor: goods trade between the six countries and Hong Kong (UN Comtrade), ports and airports.
+import { REGION_TEXT } from "../../../region.js";
 import { esc, fin } from "../core/util.js";
 import { int, count3, money, pct } from "../core/fmt.js";
 import { barList } from "../core/charts.js";
 import { createTable } from "../core/table.js";
-import { section, tiles, segmented, sourcesHtml } from "../core/view.js";
+import { section, tiles, segmented, selectBox, sourcesHtml } from "../core/view.js";
 import { focusPoint } from "../core/frame.js";
 import { COUNTRY_SHORT } from "../core/data.js";
 import { countryBars, wbv } from "./_common.js";
@@ -38,9 +39,10 @@ export async function mount(ctx) {
 
   const pBody = section(el, { title: "나라별 교역 상대", note: "나라를 고르면 가장 큰 상대와 주요 품목을 보여 준다." });
   const ids = (trade?.zones || []).map((z) => z.id);
-  let sel = "KOR";
+  let sel = ids[0];
   const pHost = document.createElement("div");
-  segmented(pBody, { label: "나라", value: sel, options: ids.map((id) => ({ value: id, label: zone.get(id)?.short || id })), onChange: (v) => { sel = v; drawP(); } });
+  const pick = ids.length > 8 ? selectBox : segmented;
+  pick(pBody, { label: "나라", value: sel, options: ids.map((id) => ({ value: id, label: zone.get(id)?.short || id })), onChange: (v) => { sel = v; drawP(); } });
   pBody.appendChild(pHost);
   function drawP() {
     pHost.innerHTML = "";
@@ -83,8 +85,8 @@ export async function mount(ctx) {
   });
 
   el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["comtrade", "worldbank", "natural_earth_roads"], [
-    "교역은 상품만이고(서비스 제외), 두 나라 가운데 큰 쪽의 신고값을 썼다. 러시아(2022년 이후)와 북한은 자료를 내지 않아 상대국 신고값이다.",
-    "홍콩은 별도 관세 지역이라 중국 본토와의 교역도 국제 교역으로 잡힌다(중계 무역 포함).",
+    "교역은 상품만이고(서비스 제외), 두 나라 가운데 큰 쪽의 신고값을 썼다. " + (REGION_TEXT.short === "동북아" ? "러시아(2022년 이후)와 북한은" : "자료를 내지 않은 나라는") + " 상대국 신고값이다.",
+    REGION_TEXT.short === "동북아" ? "홍콩은 별도 관세 지역이라 중국 본토와의 교역도 국제 교역으로 잡힌다(중계 무역 포함)." : "",
     trade?.path_note || "",
   ].filter(Boolean)));
   return {};
