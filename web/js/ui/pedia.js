@@ -10,6 +10,11 @@ const inkOn = (hex) => {
   try { return /^#[0-9a-f]{6}$/i.test(hex || "") && luminance(parseHex(hex)) > 0.4 ? "#1c1710" : "#f8f0d8"; } catch { return "#f8f0d8"; }
 };
 const CATEGORY = { energy: "에너지", mineral: "광물", agri: "농업" };
+// 을/를 after a word: 을 when its last Hangul syllable ends in a consonant ("나라와 지역을", "여섯 나라를").
+const objParticle = (w) => {
+  const c = String(w || "").trim().slice(-1).charCodeAt(0) - 0xac00;
+  return c >= 0 && c < 11172 && c % 28 ? "을" : "를";
+};
 
 export function initPedia(data) {
   const modal = document.getElementById("pedia");
@@ -35,14 +40,14 @@ export function initPedia(data) {
       <p>${esc(rg.name || "")}(${esc(countryList)})를 전략 게임처럼 그린 실제 지도입니다. 지어낸 것은 없습니다: 모든 타일과 도시와 숫자는
       공개 데이터에서 왔고, <i>출처</i>에 파일 단위로 적혀 있습니다. 미국을 같은 방식으로 그린 Andrej Karpathy의
       <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a>(MIT 라이선스)의 화면 코드를 바탕으로,
-      데이터 파이프라인을 세계 공개 데이터로 새로 만들어 동북아·동남아·남아시아·유럽·중동·아프리카 여섯 지도를 그렸습니다. 왼쪽 위 이름을 누르면
+      데이터 파이프라인을 세계 공개 데이터로 새로 만들어 세계 전체 지도와 동북아·동남아·남아시아·유럽·중동·아프리카 여섯 지역 지도를 그렸습니다. 왼쪽 위 이름을 누르면
       다른 지도로 갈 수 있고, 미국 지도는 Karpathy의 원작을 그대로 실었습니다. 코드는 Andrej Karpathy의 MIT 라이선스(Copyright © 2026 Andrej Karpathy)를
       따르고, 소스는 <a href="https://github.com/ayggdrasil/eastciv" target="_blank" rel="noopener">github.com/ayggdrasil/eastciv</a>에 있습니다.</p>
       <h4>만든 방법</h4>
-      <p>${esc(rg.group || "")}를 ${esc(rg.projection_ko || "알베르스 정적 원추 도법")}으로 펼치고 ${g.cols}×${g.rows}개의
+      <p>${esc(rg.group || "")}${objParticle(rg.group)} ${esc(rg.projection_ko || "알베르스 정적 원추 도법")}으로 펼치고 ${g.cols}×${g.rows}개의
       육각형으로 잘랐습니다. 육각형 하나는 모서리에서 모서리까지 ${g.radius * 2} km(약 ${Math.round(1.5 * Math.sqrt(3) * g.radius * g.radius).toLocaleString()} km²)입니다.
       각 육각형은 7개 표본점의 다수결로 성·도에 속하고, 지형은 그 안의 고도 표본과 토지피복 표본으로 정합니다.</p>
-      <p><b>도시</b>: 2025년 인구 20만 이상인 곳과, 그런 도시가 없는 성·도의 가장 큰 도시. ${esc(data.nation.notes?.cities || "")}</p>
+      <p><b>도시</b>: 2025년 인구 ${((data.nation.notes?.city_min_pop || 200000) / 10000).toLocaleString()}만 이상인 곳과, 그런 도시가 없는 성·도의 가장 큰 도시. ${esc(data.nation.notes?.cities || "")}</p>
       <p><b>국경</b>은 Natural Earth의 기본(실효 지배) 경계를 따릅니다. 이 지도는 데이터 시각화이며 분쟁 지역에 대한 입장이 아닙니다.</p>
       ${regionNotes}
       <h4>조작</h4>

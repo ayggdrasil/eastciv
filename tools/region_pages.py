@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 from pipeline.core.regions import ALL  # noqa: E402
 
-NAMES = {"neasia": "동북아시아", "seasia": "동남아시아", "southasia": "남아시아", "europe": "유럽", "mideast": "중동", "africa": "아프리카"}
+NAMES = {"world": "세계", "neasia": "동북아시아", "seasia": "동남아시아", "southasia": "남아시아", "europe": "유럽", "mideast": "중동", "africa": "아프리카"}
 
 
 def main() -> None:

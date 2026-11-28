@@ -55,7 +55,7 @@ def _zip(path: Path, files, base: Path, prefix: str) -> int:
 
 
 def cmd_package() -> None:
-    missing = [p for p in ("data/neasia/cities.json", "data/neasia/world.json", "index.html") if not (WEB / p).exists()]
+    missing = [p for p in ("data/world/cities.json", "data/world/world.json", "index.html") if not (WEB / p).exists()]
     if missing:
         raise SystemExit(f"web/ is incomplete ({', '.join(missing)} missing): run `uv run python -m pipeline all` first")
     if SITE.exists():

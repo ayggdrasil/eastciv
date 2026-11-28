@@ -47,3 +47,22 @@ class RegionProfiles(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EqualEarthTest(unittest.TestCase):
+    """The world map's projection: inverse undoes forward, and areas are true (equal-area)."""
+
+    def test_roundtrip_and_area(self):
+        import math
+        from pipeline.core.geo import R_EARTH_KM, EqualEarth
+        e = EqualEarth(11.0)
+        for lon, lat in [(11, 0), (127, 37.5), (-70, -55), (190, 66), (-160, 20), (0, 84)]:
+            x, y = e(lon, lat)
+            lo, la = e.inverse(x, y)
+            self.assertAlmostEqual((lo - lon + 180) % 360 - 180, 0, places=6)  # longitudes may come back wrapped
+            self.assertAlmostEqual(la, lat, places=6)
+        for lat in (0, 30, 60, 80):
+            corners = [e(20, lat), e(21, lat), e(21, lat + 1), e(20, lat + 1)]
+            area = abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(corners, corners[1:] + corners[:1]))) / 2
+            true = R_EARTH_KM ** 2 * math.radians(1) * (math.sin(math.radians(lat + 1)) - math.sin(math.radians(lat)))
+            self.assertAlmostEqual(area / true, 1.0, places=3)

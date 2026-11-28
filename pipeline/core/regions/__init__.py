@@ -3,4 +3,4 @@
 core/region.py loads the profile named by the EASTCIV_REGION environment variable (the CLI's --region flag sets it).
 """
 
-ALL = ["neasia", "seasia", "southasia", "europe", "mideast", "africa"]
+ALL = ["world", "neasia", "seasia", "southasia", "europe", "mideast", "africa"]

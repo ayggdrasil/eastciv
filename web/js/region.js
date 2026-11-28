@@ -5,6 +5,7 @@
 // `r` in the URL (#r=europe or ?r=europe) still picks the region on index.html, for old links.
 
 export const REGIONS = [
+  { id: "world", name: "세계", short: "세계", emblem: "🌐", countries: "세계 전체 한 장: UN 회원국과 대만·코소보·팔레스타인·서사하라, 큰 해외 영토 (육각형 50 km)" },
   { id: "neasia", name: "동북아시아", short: "동북아", emblem: "☯", countries: "한국 · 북한 · 중국 · 일본 · 러시아 · 몽골" },
   { id: "seasia", name: "동남아시아", short: "동남아", emblem: "✦", countries: "인도네시아 · 필리핀 · 베트남 · 태국 · 미얀마 · 말레이시아 · 캄보디아 · 라오스 · 싱가포르 · 동티모르 · 브루나이" },
   { id: "southasia", name: "남아시아", short: "남아시아", emblem: "✸", countries: "인도 · 파키스탄 · 방글라데시 · 아프가니스탄 · 네팔 · 스리랑카 · 부탄 · 몰디브" },
@@ -13,7 +14,7 @@ export const REGIONS = [
   { id: "africa", name: "아프리카", short: "아프리카", emblem: "✺", countries: "나이지리아 · 에티오피아 · 이집트 · 민주콩고 · 남아공 · 케냐 등 54개국 + 서사하라" },
   { id: "us", name: "미국", short: "미국", emblem: "★", countries: "Andrej Karpathy의 원작 usaciv (영어)", href: "us/index.html", original: true },
 ];
-export const DEFAULT_REGION = "neasia";
+export const DEFAULT_REGION = "world";
 
 function readR(s) {
   return new URLSearchParams(String(s || "").replace(/^[#?]/, "")).get("r");
@@ -51,7 +52,7 @@ export function initRegionPicker(brandEl, popEl) {
       ${r.href ? '<span class="region-ext" aria-hidden="true">↗</span>' : ""}
     </button>`).join("");
   popEl.innerHTML = `<div class="region-head">지도 고르기</div><div class="region-list" role="menu">${items}</div>
-    <p class="region-foot">미국 지도는 Andrej Karpathy가 만든 원작(usaciv)을 그대로 실었습니다. 나머지는 같은 코드를 지역마다 다시 돌린 것입니다.</p>`;
+    <p class="region-foot">미국 지도는 Andrej Karpathy가 만든 원작(usaciv)을 그대로 실었습니다. 나머지는 같은 코드를 세계 전체와 지역마다 다시 돌린 것입니다. 지역 지도가 더 촘촘합니다(육각형 20~30 km).</p>`;
   const open = (on) => {
     popEl.hidden = !on;
     brandEl.setAttribute("aria-expanded", on ? "true" : "false");

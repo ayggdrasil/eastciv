@@ -18,7 +18,7 @@ import numpy as np
 
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
-from ..core.region import ADM0_ALIASES, BY_ISO3, CITY_NOTE, COUNTRIES, EN, EXTRA_ECONOMIES, GROUP, ID, ISO3, NAME, WIKIDATA_NOTE
+from ..core.region import ADM0_ALIASES, BY_ISO3, CITY_MIN_POP, CITY_NOTE, COUNTRIES, EN, EXTRA_ECONOMIES, GROUP, ID, ISO3, NAME, WIKIDATA_NOTE
 from ..core.store import load_interim, save_interim, write_web
 from .energy import PLANT_TYPES, WRI_NOTE, select_plants
 from .ko_cities import KO_CITY_TABLE
@@ -26,7 +26,7 @@ from .ko_cities import KO_CITY_TABLE
 REQUIRES = ["_world", "_cells", "wup_cities", "dose", "worldbank", "wikidata", "natural_earth", "wri_power"]
 PRODUCES = ["cities.json", "states.json", "nation.json", "_economy"]
 
-MIN_CITY_POP = 200_000
+MIN_CITY_POP = CITY_MIN_POP  # 200,000; the world map 500,000
 MIN_PROVINCE_TOP_POP = 50_000
 YEAR = 2025
 GROWTH_YEARS = [2020, 2025]
@@ -640,6 +640,7 @@ def build() -> None:
         "notes": {
             "gold": "금은 구매력평가(PPP) GDP다. 명목 GDP(세계은행, 미국 달러)는 나라 패널에 따로 적었다.",
             "cities": CITY_NOTE,
+            "city_min_pop": MIN_CITY_POP,
             "city_gdp": "도시 GDP는 추정치다: UN 인구 × 도시 면적 안의 1인당 GDP(Kummu 격자). 식량·생산은 그 성·도의 산업 비중을 그대로 쓴다.",
             "sectors": ("DOSE의 한국 지역별 산업 비중은 세계은행 국가 비중과 크게 어긋나(경기도 2차 산업 1.6% 등) 쓰지 않고 국가 비중으로 대신했다."
                         if not country_ok.get("KOR") else "") if ID == "neasia" else

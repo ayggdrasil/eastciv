@@ -42,7 +42,7 @@ export function openStatePanel(idx, ctx) {
             <span class="cr-name">${isCapital(x) ? "★ " : ""}${esc(x.name)}</span>
             <span class="cr-pop">${popShort(x.population)}</span><span class="cr-go" aria-hidden="true">›</span></button>`)
         .join("")}</div>`
-    : `<p class="muted">이 지역에는 인구 20만 이상 도시가 없습니다.</p>`;
+    : `<p class="muted">이 지역에는 지도에 오른 도시가 없습니다.</p>`;
 
   const hasEcon = st.population != null || st.yields;
   showPanel({

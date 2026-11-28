@@ -1,15 +1,17 @@
 import csv
 
-from ..core.region import LAT, lon_pieces, wrap_lon
+from ..core.region import ETOPO_STRIDE, LAT, lon_pieces, wrap_lon
 from ..core.source import Source, SourceInfo
 
 # ETOPO1 (1 arc-minute) via NOAA ERDDAP. Sampled every 5th point in latitude (~9 km) and, so samples stay roughly
 # square as meridians converge, every 5th / 8th / 14th point in longitude south of 50°N / 50-66°N / north of 66°N.
 # Chukotka lies east of 180°: each band is fetched in two longitude pieces (15..180 and -180..-165).
 _ALL_BANDS = [((-90.0, 49.99), 5), ((50.0, 65.99), 8), ((66.0, 90.0), 14)]
+# The world map samples twice as sparsely (ETOPO_STRIDE 10: ~18 km, enough for 50 km hexes).
+_ALL_BANDS = [(b, s * ETOPO_STRIDE // 5) for b, s in _ALL_BANDS]
 BANDS = [((max(lo, LAT[0]), min(hi, LAT[1])), s) for (lo, hi), s in _ALL_BANDS if hi >= LAT[0] and lo <= LAT[1]]
 LON_PIECES = lon_pieces(179.99)
-STRIDE_LAT = 5
+STRIDE_LAT = ETOPO_STRIDE
 
 
 def _url(lat, lon, slon):

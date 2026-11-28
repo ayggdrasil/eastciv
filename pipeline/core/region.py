@@ -43,7 +43,8 @@ GROUP_KEY: dict = getattr(_p, "GROUP_KEY", {})
 GROUP_KO: dict = getattr(_p, "GROUP_KO", {})
 KO_SUFFIX: dict = getattr(_p, "KO_SUFFIX", {})
 
-ALBERS: dict = _p.ALBERS
+ALBERS: dict = getattr(_p, "ALBERS", None)
+EQUAL_EARTH: dict = getattr(_p, "EQUAL_EARTH", None)  # the world map: Equal Earth instead of Albers
 PROJECTION_KO: str = _p.PROJECTION_KO
 WRAP_WEST_OF: float = _p.WRAP_WEST_OF
 LON: tuple = _p.LON  # the data window: rasters, quakes and outlines are read for this whole box
@@ -63,9 +64,12 @@ TRADE_NOTE: str = getattr(_p, "TRADE_NOTE", "")
 TRADE_MIN_USD: float = getattr(_p, "TRADE_MIN_USD", 3e8)
 TRADE_CHAPTER_PAIRS = getattr(_p, "TRADE_CHAPTER_PAIRS", None)
 TRADE_SOURCE: str = getattr(_p, "TRADE_SOURCE", "comtrade")  # or "imf" (IMF IMTS totals, no HS chapters)
+QUAKE_PERIODS = getattr(_p, "QUAKE_PERIODS", None)  # finer year ranges when a window holds 20,000+ quakes a period
+ETOPO_STRIDE: int = getattr(_p, "ETOPO_STRIDE", 5)  # ETOPO1 sampling (arc-minutes in latitude)
 
 ENERGY_MIN: dict = getattr(_p, "ENERGY_MIN", {})
 CITY_NOTE: str = getattr(_p, "CITY_NOTE", "")
+CITY_MIN_POP: int = getattr(_p, "CITY_MIN_POP", 200_000)  # cities this big are always on the map
 WIKIDATA_NOTE: str = getattr(_p, "WIKIDATA_NOTE", "나라마다 다르다")
 WIKIDATA_CHUNK: dict = getattr(_p, "WIKIDATA_CHUNK", {})
 WIKIDATA_AS_OF: str = getattr(_p, "WIKIDATA_AS_OF", "2026-11-27")

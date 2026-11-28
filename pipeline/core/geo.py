@@ -15,7 +15,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import IO, Iterable, Iterator
 
-from .region import ALBERS, wrap_lon
+from .region import ALBERS, EQUAL_EARTH, wrap_lon
 
 R_EARTH_KM = 6371.0088
 
@@ -23,7 +23,9 @@ R_EARTH_KM = 6371.0088
 class Albers:
     """Albers equal-area conic on a sphere. Defaults: the region's parameters (core/region.py)."""
 
-    def __init__(self, lat1=ALBERS["lat1"], lat2=ALBERS["lat2"], lat0=ALBERS["lat0"], lon0=ALBERS["lon0"]):
+    def __init__(self, lat1=None, lat2=None, lat0=None, lon0=None):
+        lat1, lat2, lat0, lon0 = (v if v is not None else ALBERS[k] for k, v in
+                                  (("lat1", lat1), ("lat2", lat2), ("lat0", lat0), ("lon0", lon0)))
         p1, p2, p0 = map(math.radians, (lat1, lat2, lat0))
         self.lon0 = math.radians(lon0)
         self.n = (math.sin(p1) + math.sin(p2)) / 2
@@ -42,6 +44,52 @@ class Albers:
         theta = math.atan2(x, dy)
         s = (self.c - (rho * self.n / R_EARTH_KM) ** 2) / (2 * self.n)
         return math.degrees(self.lon0 + theta / self.n), math.degrees(math.asin(max(-1.0, min(1.0, s))))
+
+
+class EqualEarth:
+    """Equal Earth (Šavrič, Patterson and Jenny 2018) on a sphere: an equal-area world map. Used by the world map,
+    whose longitudes are wrapped (core/region.py WRAP_WEST_OF) so that lon - lon0 stays within ±180°."""
+
+    A1, A2, A3, A4 = 1.340264, -0.081106, 0.000893, 0.003796
+    M = math.sqrt(3) / 2
+
+    def __init__(self, lon0=0.0):
+        self.lon0 = math.radians(lon0)
+
+    def __call__(self, lon: float, lat: float) -> tuple[float, float]:
+        A1, A2, A3, A4 = self.A1, self.A2, self.A3, self.A4
+        t = math.asin(self.M * math.sin(math.radians(lat)))
+        t2 = t * t
+        t6 = t2 * t2 * t2
+        lam = math.radians(wrap_lon(lon)) - self.lon0
+        x = 2 * math.sqrt(3) * lam * math.cos(t) / (3 * (9 * A4 * t6 * t2 + 7 * A3 * t6 + 3 * A2 * t2 + A1))
+        y = t * (A1 + A2 * t2 + t6 * (A3 + A4 * t2))
+        return R_EARTH_KM * x, R_EARTH_KM * y
+
+    def inverse(self, x: float, y: float) -> tuple[float, float]:
+        """Equal Earth km → (lon, lat)."""
+        A1, A2, A3, A4 = self.A1, self.A2, self.A3, self.A4
+        x, y = x / R_EARTH_KM, y / R_EARTH_KM
+        t = y
+        for _ in range(12):  # Newton: y = A1 t + A2 t³ + A3 t⁷ + A4 t⁹
+            t2 = t * t
+            t6 = t2 * t2 * t2
+            fy = t * (A1 + A2 * t2 + t6 * (A3 + A4 * t2)) - y
+            fpy = A1 + 3 * A2 * t2 + t6 * (7 * A3 + 9 * A4 * t2)
+            d = fy / fpy
+            t -= d
+            if abs(d) < 1e-12:
+                break
+        t2 = t * t
+        t6 = t2 * t2 * t2
+        lam = self.M * x * (A1 + 3 * A2 * t2 + t6 * (7 * A3 + 9 * A4 * t2)) / math.cos(t)
+        lat = math.asin(max(-1.0, min(1.0, math.sin(t) / self.M)))
+        return math.degrees(self.lon0 + lam), math.degrees(lat)
+
+
+def base_projection():
+    """The region's projection: Albers equal-area conic, or Equal Earth for the world map."""
+    return EqualEarth(**EQUAL_EARTH) if EQUAL_EARTH else Albers()
 
 
 class AlbersEllipsoid:
@@ -87,7 +135,7 @@ class MapProjection:
     margin: float
 
     def __post_init__(self):
-        self._albers = Albers()
+        self._albers = base_projection()  # the region's base projection (Albers, or Equal Earth for the world)
 
     def __call__(self, lon: float, lat: float) -> tuple[float, float]:
         x, y = self._albers(lon, lat)

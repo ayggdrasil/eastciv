@@ -60,6 +60,21 @@ KO_FIX = {
     ("VNM", "Đông Nam Bộ"): "동나이성",
     ("VNM", "Đông Bắc"): "박깐성",
     ("VNM", "Đồng Bằng Sông Hồng"): "흥옌성",
+    # The world map: provinces of the Americas, Oceania and Central Asia. City and province of the same name are told
+    # apart; territories are 준주 (Natural Earth writes 준); renamed units take their current names.
+    ("ARG", "Buenos Aires"): "부에노스아이레스주", ("ARG", "Ciudad de Buenos Aires"): "부에노스아이레스 자치시",
+    ("PER", "Lima"): "리마주", ("PER", "Lima Province"): "리마 수도권",
+    ("KAZ", "Almaty"): "알마티주", ("KAZ", "Almaty City"): "알마티", ("KAZ", "Astana"): "아스타나",
+    ("KAZ", "East Kazakhstan"): "동카자흐스탄주", ("KAZ", "West Kazakhstan"): "서카자흐스탄주",
+    ("KAZ", "North Kazakhstan"): "북카자흐스탄주", ("KAZ", "South Kazakhstan"): "투르키스탄주",
+    ("CAN", "Yukon"): "유콘 준주", ("CAN", "Nunavut"): "누나부트 준주", ("CAN", "Northwest Territories"): "노스웨스트 준주",
+    ("AUS", "Northern Territory"): "노던 준주", ("AUS", "Australian Capital Territory"): "오스트레일리아 수도 준주",
+    ("AUS", "Jervis Bay Territory"): "저비스베이 준주", ("AUS", "Macquarie Island"): "매쿼리섬", ("AUS", "Lord Howe Island"): "로드하우섬",
+    ("MEX", "México"): "멕시코주", ("MEX", "Distrito Federal"): "멕시코시티",
+    ("BRA", "Distrito Federal"): "브라질리아 연방구",
+    ("VEN", "Distrito Capital"): "카라카스 수도구", ("VEN", "Dependencias Federales"): "연방 속령",
+    ("CHL", "Región Metropolitana de Santiago"): "산티아고 수도주",
+    ("UZB", "Tashkent"): "타슈켄트",  # the city (the region around it is "Tashkent Region")
 }
 EN_FIX = {("RUS", "Maga Buryatdan"): "Magadan", ("CHN", "Inner Mongol"): "Inner Mongolia",
           ("VNM", "Đông Nam Bộ"): "Đồng Nai", ("VNM", "Đông Bắc"): "Bắc Kạn", ("VNM", "Đồng Bằng Sông Hồng"): "Hưng Yên"}
@@ -132,7 +147,9 @@ def _slug(s: str) -> str:
 # their label latitude.
 SPLIT_FIX = {("AFG", "Uruzgan", 33.8): ("Daykundi", "다이쿤디", "AF-DAY"), ("AFG", "Parwan", 35.3): ("Panjshir", "판지시르", "AF-PAN"),
              # Mozambique: the province and the capital city are both "Maputo" (and share an ISO code)
-             ("MOZ", "Maputo", -25.6): ("Maputo Province", "마푸투주", "MZ-L"), ("MOZ", "Maputo", -25.9): ("Maputo City", "마푸투", "MZ-MPM")}
+             ("MOZ", "Maputo", -25.6): ("Maputo Province", "마푸투주", "MZ-L"), ("MOZ", "Maputo", -25.9): ("Maputo City", "마푸투", "MZ-MPM"),
+             # Uzbekistan: Tashkent Region and Tashkent City
+             ("UZB", "Tashkent", 41.2): ("Tashkent Region", "타슈켄트주", "UZ-TO"), ("UZB", "Tashkent", 41.3): ("Tashkent", "타슈켄트", "UZ-TK")}
 
 
 def load_provinces(ne: dict) -> list[dict]:

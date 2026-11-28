@@ -14,7 +14,7 @@ import numpy as np
 from ..core import npgeo
 from ..core.geo import MapProjection
 from ..core.hexgrid import SQRT3, HexGrid
-from ..core.region import ALBERS, COUNTRIES, EN, FOREIGN_NOTE, GROUP, HEX_KM, ID, ISO3, MARGIN_KM as _MARGIN_KM, NAME, PEDIA, PROJECTION_KO, SHORT
+from ..core.region import ALBERS, COUNTRIES, EQUAL_EARTH, EN, FOREIGN_NOTE, GROUP, HEX_KM, ID, ISO3, MARGIN_KM as _MARGIN_KM, NAME, PEDIA, PROJECTION_KO, SHORT
 from ..core.region import FOREIGN_PROVINCES
 from ..core.store import load_interim, save_interim, write_web
 from .regions import load_provinces
@@ -407,7 +407,8 @@ def build() -> None:
             continue
         cells = npgeo.cell_at(grid, (cc + 0.5) * RASTER_KM, (rr + 0.5) * RASTER_KM)
         cells = cells[cells >= 0]
-        ranked = np.argsort(-np.bincount(cells, minlength=grid.size))[:6]
+        hits = np.bincount(cells, minlength=grid.size)
+        ranked = [j for j in np.argsort(-hits)[:6] if hits[j] > 0]  # only hexes the province actually touches
         done = False
         for j in (int(j) for j in ranked):
             if water[j] != LAND:
@@ -421,6 +422,27 @@ def build() -> None:
                 counts[k] += 1
                 print(f"    {p['ko']} had no hex: given hex {j}")
                 break
+        if not done:
+            # Crowded corners (the Nile delta, Caracas, London inside its neighbours on the 50 km world map): look one
+            # ring further and take a hex from a neighbour that keeps at least one, the biggest neighbour first.
+            near = [int(j) for j in ranked if j >= 0]
+            near += [n for j in list(near) for n in grid.neighbours(j) if n not in near]
+            options = [j for j in near if water[j] == LAND and owner[j] >= 0 and owner[j] != k and counts[owner[j]] > 1
+                       and provinces[owner[j]]["iso3"] == p["iso3"]]
+            sea = [j for j in near if water[j] != LAND]
+            if options:
+                j = max(options[:12], key=lambda j: counts[owner[j]])
+                counts[owner[j]] -= 1
+                owner[j] = k
+                counts[k] += 1
+                done = True
+                print(f"    {p['ko']} had no hex: given hex {j} from a neighbour")
+            elif sea:  # ... or the nearest sea hex off its coast
+                j = sea[0]
+                owner[j], water[j] = k, LAND
+                counts[k] += 1
+                done = True
+                print(f"    {p['ko']} had no hex: given sea hex {j} off its coast")
         if not done:
             print(f"    ! {p['ko']} has no hex")
 
@@ -528,7 +550,8 @@ def build() -> None:
             {"geoid": p["id"], "name": p["ko"]} for p in provinces],
         "countries": countries_out, "rivers": rivers,
         "region": {"id": ID, "name": NAME, "en": EN, "short": SHORT, "group": GROUP, "hex_km": HEX_RADIUS_KM,
-                   "projection": f"Albers equal-area conic, {ALBERS['lon0']:g}°E, parallels {_lat(ALBERS['lat1'])}/{_lat(ALBERS['lat2'])}",
+                   "projection": (f"Equal Earth, {EQUAL_EARTH['lon0']:g}°E" if EQUAL_EARTH else
+                                  f"Albers equal-area conic, {ALBERS['lon0']:g}°E, parallels {_lat(ALBERS['lat1'])}/{_lat(ALBERS['lat2'])}"),
                    "projection_ko": PROJECTION_KO, "notes": PEDIA, "foreign": FOREIGN_NOTE},
     }
     write_web("world.json", world)

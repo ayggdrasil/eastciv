@@ -2,11 +2,11 @@
 
 import csv
 
-from ..core.region import LAT, lon_pieces, raw_rel, wrap_lon
+from ..core.region import LAT, QUAKE_PERIODS, lon_pieces, raw_rel, wrap_lon
 from ..core.source import Source, SourceInfo
 
 MIN_MAG = 5.0
-PERIODS = [(1976, 1990), (1990, 2000), (2000, 2008), (2008, 2016), (2016, 2026)]
+PERIODS = QUAKE_PERIODS or [(1976, 1990), (1990, 2000), (2000, 2008), (2008, 2016), (2016, 2026)]
 AS_OF = "2026-11-25"
 LON_PIECES = lon_pieces()
 

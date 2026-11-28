@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from .geo import R_EARTH_KM, Albers
+from .geo import R_EARTH_KM, Albers, EqualEarth
 from .hexgrid import SQRT3
 from .region import WRAP_WEST_OF
 
@@ -20,6 +20,14 @@ def project(proj, lon, lat):
     lon = np.asarray(lon, dtype=np.float64)
     lat = np.asarray(lat, dtype=np.float64)
     lon = np.where(lon < WRAP_WEST_OF, lon + 360.0, lon)
+    if isinstance(a, EqualEarth):
+        t = np.arcsin(a.M * np.sin(np.radians(lat)))
+        t2 = t * t
+        t6 = t2 * t2 * t2
+        lam = np.radians(lon) - a.lon0
+        ax = R_EARTH_KM * 2 * math.sqrt(3) * lam * np.cos(t) / (3 * (9 * a.A4 * t6 * t2 + 7 * a.A3 * t6 + 3 * a.A2 * t2 + a.A1))
+        ay = R_EARTH_KM * t * (a.A1 + a.A2 * t2 + t6 * (a.A3 + a.A4 * t2))
+        return ax - proj.min_x + proj.margin, proj.max_y - ay + proj.margin
     rho = R_EARTH_KM * np.sqrt(a.c - 2 * a.n * np.sin(np.radians(lat))) / a.n
     theta = a.n * (np.radians(lon) - a.lon0)
     ax, ay = rho * np.sin(theta), a.rho0 - rho * np.cos(theta)
