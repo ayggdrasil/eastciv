@@ -1,5 +1,6 @@
 // Land advisor: land cover of the six countries, where each cover dominates, the provinces' make-up and farming.
 import { REGION_TEXT } from "../../../region.js";
+import { tr } from "../../../i18n.js";
 import { esc, fin, ratio } from "../core/util.js";
 import { pct, int, count3 } from "../core/fmt.js";
 import { shareBar, barList, donut, smallMultiples } from "../core/charts.js";
@@ -16,7 +17,7 @@ export function mount(ctx) {
   const owner = w.raw.owner;
   const { states } = data.levels;
   if (!P) {
-    el.innerHTML = `<p class="adv-empty pad">world.json에 토지피복 비율이 없습니다.</p>`;
+    el.innerHTML = `<p class="adv-empty pad">${tr("world.json에 토지피복 비율이 없습니다.", "world.json has no land-cover shares.")}</p>`;
     return {};
   }
 
@@ -41,15 +42,15 @@ export function mount(ctx) {
   const other = Math.max(0, 1 - LAND_KEYS.reduce((a, k) => a + share[k], 0));
 
   el.insertAdjacentHTML("beforeend", tiles([
-    { label: "산림", value: pct(share.forest, 0), sub: "땅 중", color: LAND_COLOR.forest },
-    { label: "농경지", value: pct(share.crop + share.pasture, 0), sub: "농경 + 혼합지", color: LAND_COLOR.crop },
-    { label: "시가지", value: pct(share.developed, 1), sub: "인공 지표", color: LAND_COLOR.developed },
+    { label: tr("산림", "Forest"), value: pct(share.forest, 0), sub: tr("땅 중", "of the land"), color: LAND_COLOR.forest },
+    { label: tr("농경지", "Farmland"), value: pct(share.crop + share.pasture, 0), sub: tr("농경 + 혼합지", "cropland + mosaic"), color: LAND_COLOR.crop },
+    { label: tr("시가지", "Built-up"), value: pct(share.developed, 1), sub: tr("인공 지표", "artificial surfaces"), color: LAND_COLOR.developed },
   ]));
 
   // --- composition ----------------------------------------------------------------------------------------------
-  const cBody = section(el, { title: "무엇이 땅을 덮고 있나", kicker: REGION_TEXT.group, note: "토지피복 유형별 땅의 비율(ESA CCI 2020, 모든 육각형 평균). 유형에 올리면 그것이 가장 큰 육각형이 밝아지고, 누르면 고정된다." });
+  const cBody = section(el, { title: tr("무엇이 땅을 덮고 있나", "What covers the land"), kicker: REGION_TEXT.group, note: tr("토지피복 유형별 땅의 비율(ESA CCI 2020, 모든 육각형 평균). 유형에 올리면 그것이 가장 큰 육각형이 밝아지고, 누르면 고정된다.", "Share of the land by land-cover type (ESA CCI 2020, averaged over all hexes). Hover a type to light the hexes where it is the largest; click to pin it.") });
   let pinned = null;
-  const parts = [...LAND_KEYS.map((k) => ({ key: k, label: LAND_LABEL[k], value: share[k], color: LAND_COLOR[k], text: pct(share[k]) })), { key: "other", label: "기타 (나지, 모래, 빙설, 툰드라)", value: other, color: "#6c6358", text: pct(other) }].sort((a, b) => (a.key === "other") - (b.key === "other") || b.value - a.value);
+  const parts = [...LAND_KEYS.map((k) => ({ key: k, label: LAND_LABEL[k], value: share[k], color: LAND_COLOR[k], text: pct(share[k]) })), { key: "other", label: tr("기타 (나지, 모래, 빙설, 툰드라)", "Other (bare ground, sand, snow and ice, tundra)"), value: other, color: "#6c6358", text: pct(other) }].sort((a, b) => (a.key === "other") - (b.key === "other") || b.value - a.value);
   const domHighlight = (k, dim = true) => (dominant.has(k) ? { cells: new Set(dominant.get(k)), dimOthers: dim, color: LAND_COLOR[k] } : null);
   const sb = shareBar(cBody, {
     parts,
@@ -61,7 +62,7 @@ export function mount(ctx) {
   cBody.appendChild(pinInfo);
   const lensRow = document.createElement("div");
   lensRow.className = "adv-row";
-  for (const [id, label] of [["forest", "산림 렌즈"], ["farmland", "농경지 렌즈"], ["paddy", "논 렌즈"], ["developed", "시가지 렌즈"], ["elevation", "고도 렌즈"]]) {
+  for (const [id, label] of [["forest", tr("산림 렌즈", "Forest lens")], ["farmland", tr("농경지 렌즈", "Farmland lens")], ["paddy", tr("논 렌즈", "Paddy lens")], ["developed", tr("시가지 렌즈", "Built-up lens")], ["elevation", tr("고도 렌즈", "Elevation lens")]]) {
     const b = lensButton(app, id, label);
     if (b) lensRow.appendChild(b);
   }
@@ -73,8 +74,8 @@ export function mount(ctx) {
     if (!k) { pinInfo.innerHTML = ""; return; }
     const n = dominant.get(k).length;
     const lens = LENS_OF[k] && app.lensById.get(LENS_OF[k]);
-    pinInfo.innerHTML = `<b>${esc(LAND_LABEL[k])}</b>이(가) 가장 큰 육각형 <b>${int(n)}</b>개 (육지 육각형의 ${pct(n / cells, 0)}), 전체 땅의 ${pct(share[k])}를 덮는다.
-      ${lens ? `<button type="button" class="adv-mini" data-lens="${lens.id}">${esc(lens.name)} 렌즈 보기</button>` : ""}${frameBtn()}<button type="button" class="adv-mini" data-clear>지우기</button>`;
+    pinInfo.innerHTML = `${tr(`<b>${esc(LAND_LABEL[k])}</b>이(가) 가장 큰 육각형 <b>${int(n)}</b>개 (육지 육각형의 ${pct(n / cells, 0)}), 전체 땅의 ${pct(share[k])}를 덮는다.`, `<b>${esc(LAND_LABEL[k])}</b> is the largest cover in <b>${int(n)}</b> hex${n === 1 ? "" : "es"} (${pct(n / cells, 0)} of land hexes) and covers ${pct(share[k])} of all land.`)}
+      ${lens ? `<button type="button" class="adv-mini" data-lens="${lens.id}">${tr(`${esc(lens.name)} 렌즈 보기`, `Show the ${esc(lens.name)} lens`)}</button>` : ""}${frameBtn()}<button type="button" class="adv-mini" data-clear>${tr("지우기", "Clear")}</button>`;
   }
   pinInfo.addEventListener("click", (e) => {
     if (e.target.closest("[data-clear]")) pin(null);
@@ -83,7 +84,7 @@ export function mount(ctx) {
   });
 
   // --- per state ------------------------------------------------------------------------------------------------
-  const sBody = section(el, { title: "성·도의 땅", note: "성·도마다 토지피복 구성. 아무 피복으로나 정렬하고, 올리면 테두리, 누르면 열린다." });
+  const sBody = section(el, { title: tr("성·도의 땅", "Land by province"), note: tr("성·도마다 토지피복 구성. 아무 피복으로나 정렬하고, 올리면 테두리, 누르면 열린다.", "Each province's land-cover make-up. Sort by any cover; hover to outline a province, click to open it.") });
   const stRows = states.rows.filter((r) => LAND_KEYS.some((k) => fin(r.v[`land_${k}`])));
   const comp = (r) => `<span class="adv-minibar">${LAND_KEYS.map((k) => {
     const v = r.v[`land_${k}`];
@@ -92,26 +93,26 @@ export function mount(ctx) {
   const domOf = (r) => LAND_KEYS.reduce((b, k) => ((r.v[`land_${k}`] ?? -1) > (r.v[`land_${b}`] ?? -1) ? k : b), LAND_KEYS[0]);
   let sortKey = "forest";
   const colsFor = (k) => [
-    { key: "name", label: "성·도", align: "l", width: "minmax(0,1.1fr)", value: (r) => r.name, text: (r) => r.name },
-    { key: "comp", label: "땅", align: "l", width: "minmax(0,1.6fr)", value: (r) => r.v[`land_${k}`], html: comp, title: `${LAND_LABEL[k]} 순 정렬` },
+    { key: "name", label: tr("성·도", "Province"), align: "l", width: "minmax(0,1.1fr)", value: (r) => r.name, text: (r) => r.name },
+    { key: "comp", label: tr("땅", "Land"), align: "l", width: "minmax(0,1.6fr)", value: (r) => r.v[`land_${k}`], html: comp, title: tr(`${LAND_LABEL[k]} 순 정렬`, `Sort by ${LAND_LABEL[k]}`) },
     { key: "share", label: LAND_LABEL[k], value: (r) => r.v[`land_${k}`], html: (r) => `<span class="dot" style="background:${LAND_COLOR[k]}"></span>${pct(r.v[`land_${k}`], 0)}` },
-    { key: "dom", label: "가장 큰 것", align: "l", width: "minmax(0,.9fr)", value: (r) => LAND_LABEL[domOf(r)], text: (r) => LAND_LABEL[domOf(r)] },
+    { key: "dom", label: tr("가장 큰 것", "Largest"), align: "l", width: "minmax(0,.9fr)", value: (r) => LAND_LABEL[domOf(r)], text: (r) => LAND_LABEL[domOf(r)] },
   ];
   const sortSeg = document.createElement("div");
   sortSeg.className = "adv-row";
   sBody.appendChild(sortSeg);
   segmented(sortSeg, {
-    label: "정렬", value: sortKey,
+    label: tr("정렬", "Sort by"), value: sortKey,
     options: LAND_KEYS.map((k) => ({ value: k, label: LAND_LABEL[k] })),
     onChange: (k) => { sortKey = k; table.setColumns(colsFor(k), { key: "share", dir: "desc" }); drawShape(); },
   });
   let shape = "table";
-  segmented(sortSeg, { label: "보기", value: shape, options: [{ value: "table", label: "표" }, { value: "grid", label: "격자" }], onChange: (v) => { shape = v; drawShape(); } });
+  segmented(sortSeg, { label: tr("보기", "View"), value: shape, options: [{ value: "table", label: tr("표", "Table") }, { value: "grid", label: tr("격자", "Grid") }], onChange: (v) => { shape = v; drawShape(); } });
   const tableHost = document.createElement("div");
   const gridHost = document.createElement("div");
   sBody.append(tableHost, gridHost);
   const table = createTable(tableHost, {
-    caption: "성·도 토지피복", rank: true, maxHeight: 320, rows: stRows, columns: colsFor(sortKey), sort: { key: "share", dir: "desc" },
+    caption: tr("성·도 토지피복", "Province land cover"), rank: true, maxHeight: 320, rows: stRows, columns: colsFor(sortKey), sort: { key: "share", dir: "desc" },
     onHover: (r) => link.hover(r ? rowsHighlight(states, [r]) : null),
     onClick: (r) => states.focus(r),
   });
@@ -139,10 +140,10 @@ export function mount(ctx) {
   drawShape();
 
   // --- farming ----------------------------------------------------------------------------------------------------
-  const fBody = section(el, { title: "농업", note: "GDP 가운데 농림어업의 비중이 큰 성·도(DOSE, 또는 세계은행 국가 비중)와, 논(관개 농지)이 가장 많은 성·도(ESA CCI)." });
+  const fBody = section(el, { title: tr("농업", "Farming"), note: tr("GDP 가운데 농림어업의 비중이 큰 성·도(DOSE, 또는 세계은행 국가 비중)와, 논(관개 농지)이 가장 많은 성·도(ESA CCI).", "Provinces where agriculture, forestry and fishing make up the biggest share of GDP (DOSE, or the World Bank national share), and the provinces with the most paddy (irrigated cropland, ESA CCI).") });
   const fHost = document.createElement("div");
   let fm = "agri";
-  segmented(fBody, { label: "지표", value: fm, options: [{ value: "agri", label: "1차 산업 비중" }, { value: "paddy", label: "논 비율" }], onChange: (v) => { fm = v; drawFood(); } });
+  segmented(fBody, { label: tr("지표", "Measure"), value: fm, options: [{ value: "agri", label: tr("1차 산업 비중", "Agriculture share") }, { value: "paddy", label: tr("논 비율", "Paddy share") }], onChange: (v) => { fm = v; drawFood(); } });
   fBody.appendChild(fHost);
   const paddyLens = app.lensById?.get("paddy");
   const paddyOf = new Map();
@@ -160,7 +161,7 @@ export function mount(ctx) {
     const f = fm === "agri" ? (r) => r.v.agri_share : (r) => paddyOf.get(r.ref) ?? null;
     const list = topBy(states.rows, f, { n: 12, min: 1e5 });
     barList(fHost, {
-      rank: true, ariaLabel: "농업 순위",
+      rank: true, ariaLabel: tr("농업 순위", "Farming ranking"),
       rows: list.map((x) => ({ key: x.r.key, label: x.r.name, sub: x.r.v.country, value: x.v, text: pct(x.v), color: fm === "agri" ? "#7fbf3f" : "#b9d36a", row: x.r })),
       onHover: (r) => link.hover(r ? rowsHighlight(states, [r.row]) : null),
       onClick: (r) => states.focus(r.row),
@@ -169,9 +170,9 @@ export function mount(ctx) {
   drawFood();
 
   el.insertAdjacentHTML("beforeend", sourcesHtml(data, ["esa_cci_lc", "dose", "etopo"], [
-    "토지피복은 ESA CCI 2020(300 m)을 약 2.4 km 간격으로 뽑은 것이라 작은 땅(골짜기의 논, 작은 마을)은 주변에 묻힌다.",
-    "관개 농지(등급 20)는 동아시아에서 대부분 논이지만 중국 북부의 관개 밭도 들어간다.",
-    "시베리아의 낙엽송 숲은 '침엽수림(타이가)'으로, 몽골·내몽골의 스텝은 '초원'으로 분류된다.",
+    tr("토지피복은 ESA CCI 2020(300 m)을 약 2.4 km 간격으로 뽑은 것이라 작은 땅(골짜기의 논, 작은 마을)은 주변에 묻힌다.", "Land cover is ESA CCI 2020 (300 m) sampled about every 2.4 km, so small patches (valley paddies, small towns) disappear into their surroundings."),
+    tr("관개 농지(등급 20)는 동아시아에서 대부분 논이지만 중국 북부의 관개 밭도 들어간다.", "Irrigated cropland (class 20) is mostly paddy in East Asia, but it also includes irrigated fields in northern China."),
+    tr("시베리아의 낙엽송 숲은 '침엽수림(타이가)'으로, 몽골·내몽골의 스텝은 '초원'으로 분류된다.", "Siberia's larch forests are classed as needleleaf forest (taiga), and the steppe of Mongolia and Inner Mongolia as grassland."),
   ]));
 
   return {

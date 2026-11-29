@@ -40,7 +40,7 @@ class RegionProfiles(unittest.TestCase):
         """web/js/region.js lists every pipeline region (plus the US original)."""
         from pathlib import Path
         js = (Path(__file__).resolve().parents[1] / "web" / "js" / "region.js").read_text()
-        ids = re.findall(r'\{ id: "([a-z]+)"', js)
+        ids = re.findall(r'^\s*R\("([a-z]+)"', js, re.M)
         self.assertEqual([i for i in ids if i != "us"], ALL)
         self.assertIn("us", ids)
 

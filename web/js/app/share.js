@@ -2,6 +2,7 @@
 import { REGION_TEXT } from "../region.js";
 import { drawIcon, hasIcon } from "../icons.js";
 import { icon } from "../ui/icon.js";
+import { tr } from "../i18n.js";
 
 // The address printed on shared images. Set it to the published site (e.g. "example.com/us-atlas"); when left
 // empty, the page's own host and path are used, except on a local dev server, where SITE_FALLBACK is printed.
@@ -26,7 +27,7 @@ export const IMG_H = 900;
 export const CAPTION_H = 118;
 const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 const SANS = '-apple-system, "Segoe UI", system-ui, sans-serif';
-const CREDIT = "데이터: UN WUP, GHSL, Kummu 외, 세계은행, ESA CCI, NOAA ETOPO, USGS, WRI, 위키데이터, Natural Earth";
+const CREDIT = tr("데이터: UN WUP, GHSL, Kummu 외, 세계은행, ESA CCI, NOAA ETOPO, USGS, WRI, 위키데이터, Natural Earth", "Data: UN WUP, GHSL, Kummu et al., World Bank, ESA CCI, NOAA ETOPO, USGS, WRI, Wikidata, Natural Earth");
 
 async function copyText(text) {
   try {
@@ -120,7 +121,7 @@ export function composeImage(info, { height = IMG_H } = {}) {
   spaced(ctx, 0);
   ctx.fillStyle = "#b9ab88";
   ctx.font = `italic 17px ${SERIF}`;
-  ctx.fillText(`${REGION_TEXT.group}, 실제 데이터로 그린 전략 게임 지도`, 114, cy + 28);
+  ctx.fillText(tr(`${REGION_TEXT.group}, 실제 데이터로 그린 전략 게임 지도`, `${REGION_TEXT.group}: a strategy-game map drawn from real data`), 114, cy + 28);
 
   // Lens + legend ramp
   const mx = 640;
@@ -131,7 +132,7 @@ export function composeImage(info, { height = IMG_H } = {}) {
   ctx.fillStyle = "#ecd08e";
   ctx.font = `24px ${SERIF}`;
   spaced(ctx, 1.5);
-  ctx.fillText((lens ? lens.name : "지형") + (lens ? " 렌즈" : ""), mx + 50, cy - 8);
+  ctx.fillText(tr((lens ? lens.name : "지형") + (lens ? " 렌즈" : ""), (lens ? lens.name : "Terrain") + (lens ? " lens" : "")), mx + 50, cy - 8);
   spaced(ctx, 0);
   if (lens?.ramp?.length) {
     const rx = mx + 50, ry = cy + 4, rw = 330, rh = 12;
@@ -151,7 +152,7 @@ export function composeImage(info, { height = IMG_H } = {}) {
   } else {
     ctx.font = `15px ${SANS}`;
     ctx.fillStyle = "#b9ab88";
-    ctx.fillText("토지피복, 기복, 강, 자원", mx + 50, cy + 16);
+    ctx.fillText(tr("토지피복, 기복, 강, 자원", "Land cover, relief, rivers and resources"), mx + 50, cy + 16);
   }
 
   // Selection, credits, site
@@ -162,7 +163,7 @@ export function composeImage(info, { height = IMG_H } = {}) {
     ctx.font = `13px ${SANS}`;
     ctx.fillStyle = "#b9ab88";
     spaced(ctx, 2);
-    ctx.fillText(sel.kind === "state" ? "지역" : "도시", rx, cy - 30);
+    ctx.fillText(sel.kind === "state" ? tr("지역", "PROVINCE") : tr("도시", "CITY"), rx, cy - 30);
     spaced(ctx, 0);
     ctx.font = `bold 24px ${SERIF}`;
     ctx.fillStyle = "#f3e6c4";
@@ -214,11 +215,11 @@ export function initShare(opts) {
   let restore = null;
 
   pop.innerHTML = `
-    <div class="sp-title">이 화면 공유</div>
-    <button class="sp-item" data-act="copy">${icon("share", "🔗", { size: 16 })}<span>링크 복사</span></button>
-    <button class="sp-item" data-act="image">${icon("terrain", "🖼️", { size: 16 })}<span>그림 저장 <span class="muted">1600×900 PNG</span></span></button>
+    <div class="sp-title">${tr("이 화면 공유", "Share this view")}</div>
+    <button class="sp-item" data-act="copy">${icon("share", "🔗", { size: 16 })}<span>${tr("링크 복사", "Copy link")}</span></button>
+    <button class="sp-item" data-act="image">${icon("terrain", "🖼️", { size: 16 })}<span>${tr("그림 저장", "Download image")} <span class="muted">1600×900 PNG</span></span></button>
     <div class="sp-status" role="status" aria-live="polite"></div>
-    <input class="sp-url" type="text" readonly hidden aria-label="이 화면의 링크">`;
+    <input class="sp-url" type="text" readonly hidden aria-label="${tr("이 화면의 링크", "Link to this view")}">`;
   const status = pop.querySelector(".sp-status");
   const urlBox = pop.querySelector(".sp-url");
 
@@ -256,17 +257,17 @@ export function initShare(opts) {
       opts.beforeCopy?.();
       const link = location.href;
       if (await copyText(link)) {
-        status.textContent = "링크를 클립보드에 복사했습니다";
-        opts.onToast?.("링크 복사됨");
+        status.textContent = tr("링크를 클립보드에 복사했습니다", "Link copied to the clipboard");
+        opts.onToast?.(tr("링크 복사됨", "Link copied"));
       } else {
-        status.textContent = "이 링크를 복사하세요:";
+        status.textContent = tr("이 링크를 복사하세요:", "Copy this link:");
         urlBox.hidden = false;
         urlBox.value = link;
         urlBox.focus();
         urlBox.select();
       }
     } else if (b.dataset.act === "image") {
-      status.textContent = "지도를 그리는 중…";
+      status.textContent = tr("지도를 그리는 중…", "Drawing the map…");
       await new Promise((r) => setTimeout(r, 30)); // let the status paint
       try {
         const cv = composeImage(opts.getInfo());
@@ -279,10 +280,10 @@ export function initShare(opts) {
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        status.textContent = `${a.download} 저장됨`;
+        status.textContent = tr(`${a.download} 저장됨`, `Saved ${a.download}`);
       } catch (err) {
         console.warn(err);
-        status.textContent = "이 브라우저에서는 그림을 만들 수 없습니다.";
+        status.textContent = tr("이 브라우저에서는 그림을 만들 수 없습니다.", "This browser cannot make the image.");
       }
     }
   });

@@ -19,15 +19,22 @@ import { resourceFilterSig, layerActive, layerError, Z as LAYER_Z } from "./rend
 import { installExtensions } from "./ext/index.js";
 import { initShare } from "./app/share.js";
 import { initHelp } from "./app/help.js";
-import { REGION, REGION_INFO, initRegionPicker, setRegionData } from "./region.js";
+import { REGION, REGION_INFO, initRegionPicker, setRegionData, switchLang } from "./region.js";
+import { EN, tr, translateData } from "./i18n.js";
 
 const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
+
+// English pages swap the data's Korean text for English as each file loads (i18n.js, tools/translate_data.py).
+const DATA_EN = EN ? fetch(`data/${REGION}/en.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
 
 async function loadJSON(name, optional = false) {
   try {
     const r = await fetch(`data/${REGION}/${name}.json`);
     if (!r.ok) throw new Error(`data/${REGION}/${name}.json: HTTP ${r.status}`);
-    return await r.json();
+    const data = await r.json();
+    if (!EN) return data;
+    const en = await DATA_EN;
+    return translateData(data, en?.strings, en?.files?.[name]);
   } catch (err) {
     if (optional) return null;
     throw err;
@@ -532,12 +539,12 @@ async function main() {
     announceEl.textContent = "";
     setTimeout(() => (announceEl.textContent = text), 30);
   };
-  const stateName = (idx) => states?.[idx]?.name || w.raw.states[idx]?.name || "지역";
+  const stateName = (idx) => states?.[idx]?.name || w.raw.states[idx]?.name || tr("지역", "region");
 
   function describeCanvas() {
-    const parts = ["한국·중국·일본·러시아·몽골의 육각형 지도", state.lens ? `${state.lens.name} 렌즈로 색칠` : "지형 보기"];
-    if (state.selectedCity) parts.push(`${state.selectedCity.name} 선택됨`);
-    else if (state.selectedState != null) parts.push(`${stateName(state.selectedState)} 선택됨`);
+    const parts = [tr("한국·중국·일본·러시아·몽골의 육각형 지도", `Hex map of ${REGION_INFO.name}`), state.lens ? tr(`${state.lens.name} 렌즈로 색칠`, `colored by the ${state.lens.name} lens`) : tr("지형 보기", "terrain view")];
+    if (state.selectedCity) parts.push(tr(`${state.selectedCity.name} 선택됨`, `${state.selectedCity.name} selected`));
+    else if (state.selectedState != null) parts.push(tr(`${stateName(state.selectedState)} 선택됨`, `${stateName(state.selectedState)} selected`));
     canvas.setAttribute("aria-label", parts.join(", "));
   }
 
@@ -555,7 +562,7 @@ async function main() {
     state.selectedState = null;
     app.panels.city(city, panelCtx());
     if (fly && city.cell != null) focusCity(city);
-    announce(`${city.name} 선택됨. ${city.full || ""}`);
+    announce(tr(`${city.name} 선택됨. ${city.full || ""}`, `${city.name} selected. ${city.full || ""}`));
     afterSelect();
   }
 
@@ -565,7 +572,7 @@ async function main() {
     state.selectedState = idx;
     app.panels.state(idx, panelCtx());
     if (fly) focusState(idx);
-    announce(`${stateName(idx)} 선택됨.`);
+    announce(tr(`${stateName(idx)} 선택됨.`, `${stateName(idx)} selected.`));
     afterSelect();
   }
 
@@ -574,7 +581,7 @@ async function main() {
     state.selectedCity = null;
     state.selectedState = null;
     app.panels.close();
-    if (had) announce("선택을 닫았습니다.");
+    if (had) announce(tr("선택을 닫았습니다.", "Selection closed."));
     afterSelect();
   }
 
@@ -662,12 +669,14 @@ async function main() {
     if (b) b.innerHTML = html;
     return b;
   };
-  setBtn("btn-share", `${icon("share", "🔗", { size: 15 })}<span class="lbl">공유</span>`);
+  setBtn("btn-share", `${icon("share", "🔗", { size: 15 })}<span class="lbl">${tr("공유", "Share")}</span>`);
   setBtn("btn-help", icon("help", "?", { size: 15 }));
-  setBtn("btn-pedia", `${icon("pedia", "📖", { size: 16 })}<span class="lbl">연감</span>`);
+  setBtn("btn-pedia", `${icon("pedia", "📖", { size: 16 })}<span class="lbl">${tr("연감", "Almanac")}</span>`);
+  const langBtn = setBtn("btn-lang", `<span class="lbl">${tr("English", "한국어")}</span>`);
+  if (langBtn) langBtn.onclick = switchLang;
   const searchIc = document.querySelector(".search-ic");
   if (searchIc) searchIc.innerHTML = icon("search", "🔍", { size: 14 });
-  document.querySelector(".search-kbd")?.setAttribute("title", "/ 또는 Ctrl K로 검색");
+  document.querySelector(".search-kbd")?.setAttribute("title", tr("/ 또는 Ctrl K로 검색", "Search with / or Ctrl K"));
 
   const search = initSearch({
     cities,
@@ -821,7 +830,7 @@ async function main() {
   const resBtn = document.getElementById("btn-res");
   if (resBtn) {
     resBtn.hidden = !w.resources;
-    resBtn.innerHTML = `${icon("resources", "⛏️", { size: 15 })}<span>자원</span>`;
+    resBtn.innerHTML = `${icon("resources", "⛏️", { size: 15 })}<span>${tr("자원", "Resources")}</span>`;
     const sync = () => {
       resBtn.classList.toggle("active", state.showResources);
       resBtn.setAttribute("aria-pressed", String(state.showResources));
@@ -840,7 +849,7 @@ async function main() {
       const on = !document.body.classList.contains("minimap-on");
       document.body.classList.toggle("minimap-on", on);
       mmBtn.setAttribute("aria-pressed", String(on));
-      mmBtn.setAttribute("aria-label", on ? "미니맵 숨기기" : "미니맵 보기");
+      mmBtn.setAttribute("aria-label", on ? tr("미니맵 숨기기", "Hide minimap") : tr("미니맵 보기", "Show minimap"));
       minimap.draw();
     };
   }
@@ -1261,10 +1270,10 @@ async function main() {
   if (brandEl) {
     brandEl.querySelector(".brand-text").textContent = regionName;
     brandEl.querySelector(".brand-emblem").textContent = REGION_INFO.emblem;
-    brandEl.title = `${regionName}: ${REGION_INFO.countries} — 눌러서 다른 지도 고르기`;
+    brandEl.title = tr(`${regionName}: ${REGION_INFO.countries} — 눌러서 다른 지도 고르기`, `${regionName}: ${REGION_INFO.countries}. Click to choose another map`);
   }
-  document.title = `${regionName} 문명 — 전략 게임 지도`;
-  document.getElementById("map")?.setAttribute("aria-label", `${regionName} 육각형 지도`);
+  document.title = tr(`${regionName} 문명 — 전략 게임 지도`, `${regionName} as a strategy-game map`);
+  document.getElementById("map")?.setAttribute("aria-label", tr(`${regionName} 육각형 지도`, `Hex map of ${regionName}`));
   initRegionPicker(brandEl, document.getElementById("region-pop"));
   renderTopbar(nation);
   resize();
@@ -1287,5 +1296,6 @@ main().catch((err) => {
   const el = document.getElementById("loading");
   if (!el) return;
   el.classList.add("error");
-  el.textContent = `지도 데이터를 불러오지 못했습니다 (${err.message}). "uv run python -m pipeline all"을 실행하고 web/ 폴더를 HTTP로 여세요.`;
+  el.textContent = tr(`지도 데이터를 불러오지 못했습니다 (${err.message}). "uv run python -m pipeline all"을 실행하고 web/ 폴더를 HTTP로 여세요.`,
+    `Could not load the map data (${err.message}). Run "uv run python -m pipeline all" and serve the web/ folder over HTTP.`);
 });

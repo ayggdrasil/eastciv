@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import { COUNTRY_SHORT } from "../region.js";
 // Top-bar search over cities and states: prefix matches first, then word-prefix, then substring; ties by population.
 import { esc, popShort } from "../format.js";
@@ -15,7 +16,7 @@ export function initSearch(opts) {
   if (!input || !box) return { focus() {}, close() {}, get isOpen() { return false; } };
   // The full placeholder only fits the wide search box; narrower ones say just "Search".
   const narrow = matchMedia("(max-width: 1120px)");
-  const setPlaceholder = () => (input.placeholder = narrow.matches ? "검색" : "도시·지역 검색 (한글·영어)");
+  const setPlaceholder = () => (input.placeholder = narrow.matches ? tr("검색", "Search") : tr("도시·지역 검색 (한글·영어)", "Search cities and regions"));
   setPlaceholder();
   narrow.addEventListener?.("change", setPlaceholder);
 
@@ -27,7 +28,7 @@ export function initSearch(opts) {
   (opts.states || []).forEach((s, index) => {
     if (!s) return;
     entries.push({ kind: "state", index, name: s.name, n: norm(s.name), full: norm(`${s.abbr} ${s.name_en || ""}`), abbr: (s.abbr || "").toLowerCase(),
-      pop: s.population || 0, sub: `성·도${s.country ? " · " + (COUNTRY_SHORT[s.country] || s.country) : ""}`, label: s.name });
+      pop: s.population || 0, sub: `${tr("성·도", "Province")}${s.country ? " · " + (COUNTRY_SHORT[s.country] || s.country) : ""}`, label: s.name });
   });
 
   let results = [];
@@ -65,7 +66,7 @@ export function initSearch(opts) {
 
   function render() {
     if (!results.length) {
-      box.innerHTML = input.value.trim() ? `<div class="sr-empty">“${esc(input.value.trim())}”에 맞는 도시나 지역이 없습니다</div>` : "";
+      box.innerHTML = input.value.trim() ? tr(`<div class="sr-empty">“${esc(input.value.trim())}”에 맞는 도시나 지역이 없습니다</div>`, `<div class="sr-empty">No city or region matches “${esc(input.value.trim())}”</div>`) : "";
       box.hidden = !input.value.trim();
       input.setAttribute("aria-expanded", String(!box.hidden));
       input.removeAttribute("aria-activedescendant");

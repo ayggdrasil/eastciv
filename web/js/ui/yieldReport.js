@@ -6,6 +6,7 @@
 import { REGION_TEXT } from "../region.js";
 import { compact, dollars, esc, int, money, pct } from "../format.js";
 import { icon, glyph } from "./icon.js";
+import { tr } from "../i18n.js";
 
 export const METRO_MIN = 500000; // cities in growth / per-person rankings
 export const BIG_METRO_MIN = 1000000;
@@ -14,12 +15,12 @@ const TOP = 8;
 const LENS_FOR = { population: "density", gold: "gdp_pc", food: "agri_share", production: "industry_share", science: "universities", culture: "museums" };
 // The advisor dashboard (ext/advisors) that explores each report further.
 const ADVISOR_FOR = {
-  population: [{ id: "people", label: "인구" }],
-  gold: [{ id: "economy", label: "경제" }],
-  food: [{ id: "land", label: "땅" }, { id: "economy", label: "경제" }],
-  production: [{ id: "economy", label: "경제" }, { id: "energy", label: "에너지·자원" }],
-  science: [{ id: "knowledge", label: "지식·문화" }],
-  culture: [{ id: "knowledge", label: "지식·문화" }],
+  population: [{ id: "people", label: tr("인구", "People") }],
+  gold: [{ id: "economy", label: tr("경제", "Economy") }],
+  food: [{ id: "land", label: tr("땅", "Land") }, { id: "economy", label: tr("경제", "Economy") }],
+  production: [{ id: "economy", label: tr("경제", "Economy") }, { id: "energy", label: tr("에너지·자원", "Energy & resources") }],
+  science: [{ id: "knowledge", label: tr("지식·문화", "Knowledge & culture") }],
+  culture: [{ id: "knowledge", label: tr("지식·문화", "Knowledge & culture") }],
 };
 const advisorApp = () => (typeof window !== "undefined" && window.__app?.hasMode?.("advisor") ? window.__app : null);
 
@@ -58,8 +59,8 @@ export function statDefs(nation) {
   }));
   return [
     {
-      key: "population", label: "인구", name: "인구", color: "#e8dcc0", iconId: "pop", emoji: "👥", unit: "people",
-      description: `2025년 거주 인구: ${REGION_TEXT.group}의 육각형마다 GHS-POP 격자를 더한 값(바다 육각형에 떨어진 사람은 이웃한 육지로 옮겼다).`,
+      key: "population", label: tr("인구", "Population"), name: tr("인구", "Population"), color: "#e8dcc0", iconId: "pop", emoji: "👥", unit: "people",
+      description: tr(`2025년 거주 인구: ${REGION_TEXT.group}의 육각형마다 GHS-POP 격자를 더한 값(바다 육각형에 떨어진 사람은 이웃한 육지로 옮겼다).`, `Resident population in 2025: the GHS-POP grid summed over each hex of ${REGION_TEXT.group} (people who fell on a sea hex were moved to the neighboring land).`),
       source: "GHS-POP R2023A (2025)", value: n.population ?? null,
     },
     ...yields,
@@ -97,7 +98,7 @@ function byCountry(nation, valueOf, fmt, subOf = null) {
     .filter((x) => fin(x.v))
     .sort((a, b) => b.v - a.v)
     .map(({ c, v }) => ({ label: c.short, full: c.name, emoji: c.emblem, value: v, text: fmt(v), sub: subOf ? subOf(c, v) : "" }));
-  return rows.length ? { title: "나라별", groups: [{ rows }] } : null;
+  return rows.length ? { title: tr("나라별", "By country"), groups: [{ rows }] } : null;
 }
 
 /**
@@ -122,18 +123,18 @@ export function buildReport(key, { nation, states, cities, lenses } = {}) {
 
   if (key === "population") {
     const yrs = n.growth_years;
-    if (fin(n.growth)) rep.context.push(`${yrs ? `${yrs[0]}년 이후 ` : ""}${signedPct(n.growth)} (GHSL 추계)`);
-    rep.context.push(`지도의 도시 ${(cities || []).length}곳, 성·도 ${st.length}곳`);
+    if (fin(n.growth)) rep.context.push(tr(`${yrs ? `${yrs[0]}년 이후 ` : ""}${signedPct(n.growth)} (GHSL 추계)`, `${yrs ? `Since ${yrs[0]}: ` : ""}${signedPct(n.growth)} (GHSL estimate)`));
+    rep.context.push(tr(`지도의 도시 ${(cities || []).length}곳, 성·도 ${st.length}곳`, `${(cities || []).length} cities and ${st.length} provinces on the map`));
     rep.breakdown = byCountry(nation, (c) => c.population, count3, (c, v) => `${share(c, v)}${c.growth != null ? ` · ${signedPct(c.growth)}` : ""}`);
     const g = (o) => o.growth;
     rep.boards.modes = [
-      { id: "abs", label: "가장 많은 곳", states: rank(st, (o) => o.population), metros: rank(metros, (o) => o.population) },
+      { id: "abs", label: tr("가장 많은 곳", "Most people"), states: rank(st, (o) => o.population), metros: rank(metros, (o) => o.population) },
       {
-        id: "rel", label: "가장 빨리 느는 곳", hint: `성·도는 2015→2025년(GHSL), 도시는 2020→2025년(UN WUP). 인구 ${compact(METRO_MIN)} 이상 도시만.`,
+        id: "rel", label: tr("가장 빨리 느는 곳", "Fastest growing"), hint: tr(`성·도는 2015→2025년(GHSL), 도시는 2020→2025년(UN WUP). 인구 ${compact(METRO_MIN)} 이상 도시만.`, `Provinces: 2015→2025 (GHSL); cities: 2020→2025 (UN WUP). Only cities of ${compact(METRO_MIN)} or more people.`),
         states: rank(st, g, { fmt: signedPct, exact: (v) => signedPct(v, 2) }), metros: rank(metros, g, { fmt: signedPct, exact: (v) => signedPct(v, 2), min: METRO_MIN }),
       },
       {
-        id: "low", label: "가장 많이 주는 곳", hint: "인구 감소가 가장 큰 곳.",
+        id: "low", label: tr("가장 많이 주는 곳", "Fastest shrinking"), hint: tr("인구 감소가 가장 큰 곳.", "The biggest population declines."),
         states: rank(st, g, { asc: true, fmt: signedPct, exact: (v) => signedPct(v, 2) }), metros: rank(metros, g, { asc: true, fmt: signedPct, exact: (v) => signedPct(v, 2), min: METRO_MIN }),
       },
     ];
@@ -141,15 +142,15 @@ export function buildReport(key, { nation, states, cities, lenses } = {}) {
   }
   if (key === "gold") {
     const pp = ratio(rep.total, n.population);
-    if (pp != null) rep.context.push(`1인당 ${money(pp)} (PPP)`);
-    if (fin(n.gdp_nominal_usd)) rep.context.push(`명목 GDP ${money(n.gdp_nominal_usd)} (세계은행, 미국 달러)`);
-    rep.breakdown = byCountry(nation, (c) => c.gdp, money, (c, v) => `${share(c, v)}${fin(c.gdp_nominal_usd) ? ` · 명목 ${money(c.gdp_nominal_usd)}` : ""}`);
+    if (pp != null) rep.context.push(tr(`1인당 ${money(pp)} (PPP)`, `${money(pp)} per person (PPP)`));
+    if (fin(n.gdp_nominal_usd)) rep.context.push(tr(`명목 GDP ${money(n.gdp_nominal_usd)} (세계은행, 미국 달러)`, `Nominal GDP ${money(n.gdp_nominal_usd)} (World Bank, US dollars)`));
+    rep.breakdown = byCountry(nation, (c) => c.gdp, money, (c, v) => `${share(c, v)}${fin(c.gdp_nominal_usd) ? tr(` · 명목 ${money(c.gdp_nominal_usd)}`, ` · nominal ${money(c.gdp_nominal_usd)}`) : ""}`);
     const gdp = (o) => o.gdp ?? o.yields?.gold ?? null;
     const perPerson = (o) => ratio(gdp(o), o.population);
     rep.boards.modes = [
-      { id: "abs", label: "GDP가 큰 곳", states: rank(st, gdp, { fmt: money, exact: dollars }), metros: rank(metros, gdp, { fmt: money, exact: dollars }) },
+      { id: "abs", label: tr("GDP가 큰 곳", "Largest GDP"), states: rank(st, gdp, { fmt: money, exact: dollars }), metros: rank(metros, gdp, { fmt: money, exact: dollars }) },
       {
-        id: "rel", label: "1인당", hint: `PPP 달러. 인구 ${compact(METRO_MIN)} 이상 도시만. 도시 GDP는 추정치다.`,
+        id: "rel", label: tr("1인당", "Per person"), hint: tr(`PPP 달러. 인구 ${compact(METRO_MIN)} 이상 도시만. 도시 GDP는 추정치다.`, `PPP dollars. Only cities of ${compact(METRO_MIN)} or more people. City GDP is an estimate.`),
         states: rank(st, perPerson, { fmt: money, exact: dollars }), metros: rank(metros, perPerson, { fmt: money, exact: dollars, min: METRO_MIN }),
       },
     ];
@@ -158,13 +159,13 @@ export function buildReport(key, { nation, states, cities, lenses } = {}) {
   const y = (o) => o.yields?.[key];
   if (def.unit === "usd") {
     const sh = ratio(rep.total, n.gdp);
-    if (sh != null) rep.context.push(`GDP의 ${pct(sh)}`);
-    rep.breakdown = byCountry(nation, (c) => c.yields?.[key], money, (c, v) => (fin(c.gdp) ? `그 나라 GDP의 ${pct(v / c.gdp)}` : ""));
+    if (sh != null) rep.context.push(tr(`GDP의 ${pct(sh)}`, `${pct(sh)} of GDP`));
+    rep.breakdown = byCountry(nation, (c) => c.yields?.[key], money, (c, v) => (fin(c.gdp) ? tr(`그 나라 GDP의 ${pct(v / c.gdp)}`, `${pct(v / c.gdp)} of that country's GDP`) : ""));
     const rel = (o) => ratio(y(o), o.gdp ?? o.yields?.gold);
     rep.boards.modes = [
-      { id: "abs", label: "가장 큰 곳", states: rank(st, y, { fmt: money, exact: dollars }), metros: rank(metros, y, { fmt: money, exact: dollars }) },
+      { id: "abs", label: tr("가장 큰 곳", "Largest"), states: rank(st, y, { fmt: money, exact: dollars }), metros: rank(metros, y, { fmt: money, exact: dollars }) },
       {
-        id: "rel", label: "GDP 중 비중", hint: `그 지역 GDP에서 차지하는 비중. 같은 성·도의 도시는 성·도의 비중을 그대로 쓴다. 인구 ${compact(METRO_MIN)} 이상 도시만.`,
+        id: "rel", label: tr("GDP 중 비중", "Share of GDP"), hint: tr(`그 지역 GDP에서 차지하는 비중. 같은 성·도의 도시는 성·도의 비중을 그대로 쓴다. 인구 ${compact(METRO_MIN)} 이상 도시만.`, `Its share of that area's GDP. Cities in the same province use the province's share as is. Only cities of ${compact(METRO_MIN)} or more people.`),
         states: rank(st, rel, { fmt: (v) => pct(v), exact: (v) => pct(v, 2) }), metros: rank(metros, rel, { fmt: (v) => pct(v), exact: (v) => pct(v, 2), min: METRO_MIN }),
       },
     ];
@@ -172,13 +173,13 @@ export function buildReport(key, { nation, states, cities, lenses } = {}) {
   }
   // counts (science, culture)
   const pm = ratio(rep.total, n.population);
-  if (pm != null) rep.context.push(`100만 명당 ${(pm * 1e6).toFixed(1)}곳`);
-  rep.breakdown = byCountry(nation, (c) => c.yields?.[key], count3, (c, v) => (fin(c.population) && c.population > 0 ? `100만 명당 ${((v / c.population) * 1e6).toFixed(1)}` : ""));
+  if (pm != null) rep.context.push(tr(`100만 명당 ${(pm * 1e6).toFixed(1)}곳`, `${(pm * 1e6).toFixed(1)} per million people`));
+  rep.breakdown = byCountry(nation, (c) => c.yields?.[key], count3, (c, v) => (fin(c.population) && c.population > 0 ? tr(`100만 명당 ${((v / c.population) * 1e6).toFixed(1)}`, `${((v / c.population) * 1e6).toFixed(1)} per million`) : ""));
   const perM = (o) => (fin(y(o)) && o.population > 0 ? (y(o) / o.population) * 1e6 : null);
   rep.boards.modes = [
-    { id: "abs", label: "가장 많은 곳", states: rank(st, y), metros: rank(metros, y) },
+    { id: "abs", label: tr("가장 많은 곳", "Most"), states: rank(st, y), metros: rank(metros, y) },
     {
-      id: "rel", label: "100만 명당", hint: `인구 ${compact(METRO_MIN)} 이상 도시만. 위키데이터의 충실도는 나라마다 다르다.`,
+      id: "rel", label: tr("100만 명당", "Per million people"), hint: tr(`인구 ${compact(METRO_MIN)} 이상 도시만. 위키데이터의 충실도는 나라마다 다르다.`, `Only cities of ${compact(METRO_MIN)} or more people. Wikidata coverage varies from country to country.`),
       states: rank(st, perM, { fmt: (v) => v.toFixed(1), exact: (v) => v.toFixed(2) }), metros: rank(metros, perM, { fmt: (v) => v.toFixed(1), exact: (v) => v.toFixed(2), min: METRO_MIN }),
     },
   ];
@@ -214,17 +215,17 @@ function barsHtml(bd, expanded) {
     })
     .join("");
   const more = bd.collapseAfter && all.length > bd.collapseAfter
-    ? `<button class="yr-more" data-more aria-expanded="${expanded}">${expanded ? "접기" : `${all.length}개 모두 보기`}</button>` : "";
+    ? `<button class="yr-more" data-more aria-expanded="${expanded}">${expanded ? tr("접기", "Show less") : tr(`${all.length}개 모두 보기`, `Show all ${all.length}`)}</button>` : "";
   return groups + more;
 }
 
 function boardHtml(rows) {
-  if (!rows?.length) return `<p class="muted yr-empty">자료 없음.</p>`;
+  if (!rows?.length) return `<p class="muted yr-empty">${tr("자료 없음.", "No data.")}</p>`;
   const max = Math.max(0, ...rows.map((r) => Math.abs(r.value)));
   return `<ol class="yr-list">${rows
     .map((r) => {
       const w = max > 0 ? (Math.abs(r.value) / max) * 100 : 0;
-      const tip = `${r.name} 열기${r.exact && r.exact !== r.text ? ` (${r.exact})` : ""}`;
+      const tip = `${tr(`${r.name} 열기`, `Open ${r.name}`)}${r.exact && r.exact !== r.text ? ` (${r.exact})` : ""}`;
       return `<li><button class="yr-row" data-kind="${r.kind}" data-ref="${esc(r.ref)}" title="${esc(tip)}">
         <span class="yr-rk">${r.rank}</span>
         <span class="yr-nm">${esc(r.name)}${r.sub ? ` <span class="muted">${esc(r.sub)}</span>` : ""}</span>
@@ -284,29 +285,29 @@ export function initYieldReports(opts) {
     pop.innerHTML = `
       <div class="yr-head">
         <span class="yr-ic" style="color:${esc(def.color)}">${defIcon(def, 26)}</span>
-        <div class="yr-titles"><div class="yr-kind">전체 보고서</div><h2 id="yr-title">${esc(def.name)}</h2></div>
-        <button class="icon-btn yr-close" aria-label="보고서 닫기 (Esc)" title="닫기 (Esc)">${icon("close", "✕", { size: 12 })}</button>
+        <div class="yr-titles"><div class="yr-kind">${tr("전체 보고서", "Full report")}</div><h2 id="yr-title">${esc(def.name)}</h2></div>
+        <button class="icon-btn yr-close" aria-label="${tr("보고서 닫기 (Esc)", "Close report (Esc)")}" title="${tr("닫기 (Esc)", "Close (Esc)")}">${icon("close", "✕", { size: 12 })}</button>
       </div>
       <div class="yr-total"><b style="color:${esc(def.color)}">${esc(rep.totalText)}</b>
         ${rep.context.length ? `<ul class="yr-ctx">${rep.context.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}</div>
       ${rep.definition ? `<p class="yr-def">${esc(rep.definition)}</p>` : ""}
-      ${rep.source ? `<div class="yr-src">출처: ${esc(rep.source)}</div>` : ""}
+      ${rep.source ? `<div class="yr-src">${tr("출처", "Source")}: ${esc(rep.source)}</div>` : ""}
       ${rep.breakdown ? `<section class="yr-sec"><h3>${esc(rep.breakdown.title)}</h3>
         ${rep.breakdown.note ? `<p class="yr-note">${esc(rep.breakdown.note)}</p>` : ""}
         <div class="yr-bars">${barsHtml(rep.breakdown, expanded)}</div></section>` : ""}
-      ${modes.length ? `<section class="yr-sec"><h3>순위</h3>
+      ${modes.length ? `<section class="yr-sec"><h3>${tr("순위", "Rankings")}</h3>
         <div class="yr-controls">
-          <div class="yr-tabs" role="tablist" aria-label="구역">
-            <button role="tab" id="yr-tab-states" data-tab="states" aria-controls="yr-board" aria-selected="${tab === "states"}" tabindex="${tab === "states" ? 0 : -1}" ${hasStates ? "" : "disabled"}>성·도</button>
-            <button role="tab" id="yr-tab-metros" data-tab="metros" aria-controls="yr-board" aria-selected="${tab === "metros"}" tabindex="${tab === "metros" ? 0 : -1}" ${hasMetros ? "" : "disabled"}>도시</button>
+          <div class="yr-tabs" role="tablist" aria-label="${tr("구역", "Area")}">
+            <button role="tab" id="yr-tab-states" data-tab="states" aria-controls="yr-board" aria-selected="${tab === "states"}" tabindex="${tab === "states" ? 0 : -1}" ${hasStates ? "" : "disabled"}>${tr("성·도", "Provinces")}</button>
+            <button role="tab" id="yr-tab-metros" data-tab="metros" aria-controls="yr-board" aria-selected="${tab === "metros"}" tabindex="${tab === "metros" ? 0 : -1}" ${hasMetros ? "" : "disabled"}>${tr("도시", "Cities")}</button>
           </div>
-          ${modes.length > 1 ? `<div class="yr-modes" role="group" aria-label="순위 기준">${modes
+          ${modes.length > 1 ? `<div class="yr-modes" role="group" aria-label="${tr("순위 기준", "Rank by")}">${modes
             .map((x) => `<button data-mode="${x.id}" aria-pressed="${x.id === mode}">${esc(x.label)}</button>`).join("")}</div>` : ""}
         </div>
         <p class="yr-note yr-hint">${esc(hintText(m))}</p>
         <div id="yr-board" role="tabpanel" aria-labelledby="yr-tab-${tab}">${boardHtml(m?.[tab])}</div></section>` : ""}
-      ${rep.lens ? `<div class="yr-foot"><p class="yr-note yr-lens-note">이 합계와 관련된 다른 지표: ${esc(rep.lens.unit || rep.lens.name)}${rep.lens.vintage ? ` (${esc(rep.lens.vintage)})` : ""}.</p>
-        <button class="btn yr-lens" data-lens="${esc(rep.lens.id)}">${icon("layers", "🗺️", { size: 14 })}관련 지도: ${esc(rep.lens.name)} 렌즈</button></div>` : ""}
+      ${rep.lens ? `<div class="yr-foot"><p class="yr-note yr-lens-note">${tr("이 합계와 관련된 다른 지표", "Another measure related to this total")}: ${esc(rep.lens.unit || rep.lens.name)}${rep.lens.vintage ? ` (${esc(rep.lens.vintage)})` : ""}.</p>
+        <button class="btn yr-lens" data-lens="${esc(rep.lens.id)}">${icon("layers", "🗺️", { size: 14 })}${tr(`관련 지도: ${esc(rep.lens.name)} 렌즈`, `Related map: ${esc(rep.lens.name)} lens`)}</button></div>` : ""}
       ${advisorButtons(rep.key)}`;
   }
 
@@ -315,7 +316,7 @@ export function initYieldReports(opts) {
     const list = advisorApp() ? ADVISOR_FOR[key] || [] : [];
     if (!list.length) return "";
     return `<div class="yr-foot yr-adv">${list.map((a) => `<button class="btn yr-advisor" data-advisor="${esc(a.id)}"${a.industry ? ` data-industry="${esc(a.industry)}"` : ""}
-      title="${esc(a.label)} 고문 열기: 차트·표·지도가 서로 이어진 대시보드">${icon("g-people", "👥", { size: 14 })}고문: ${esc(a.label)}</button>`).join("")}</div>`;
+      title="${esc(tr(`${a.label} 고문 열기: 차트·표·지도가 서로 이어진 대시보드`, `Open the ${a.label} advisor: a dashboard of linked charts, tables and maps`))}">${icon("g-people", "👥", { size: 14 })}${tr("고문", "Advisor")}: ${esc(a.label)}</button>`).join("")}</div>`;
   }
 
   // The ranking's hint, plus (on the States tab) which states are ranked.

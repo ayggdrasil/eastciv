@@ -10,6 +10,7 @@
 //   drawProtected(ctx, set, vp, o)                               protected land: soft green wash + dotted boundary
 //   WONDER_KINDS, WONDER_MOTIFS, MOTIF_LABELS, drawWonder(ctx, kind, x, y, size, {rank, motif, variant})
 //   drawPlaque(ctx, text, x, y, {kind, sub, scale})              screen-space name plate (css px)
+import { tr } from "../../i18n.js";
 import { bucketPx, deviceScale, getSprite, drawSprite, makePattern } from "./sprites.js";
 
 const TAU = Math.PI * 2;
@@ -62,14 +63,14 @@ function flag(g, upx, x, y, h, col) {
 
 /** Component palettes: walls, roof / accent, flag. */
 export const FORT_KINDS = {
-  army: { name: "육군", wall: "#a8966a", accent: "#5f6b3a", flag: "#e0b44a", pad: "rgba(96,108,58,.72)" },
-  navy: { name: "해군", wall: "#98a4b2", accent: "#22406a", flag: "#e8e2d0", pad: "rgba(34,64,106,.62)" },
-  air: { name: "공군", wall: "#b2bac4", accent: "#3a6aa8", flag: "#9cc4ec", pad: "rgba(58,106,168,.55)" },
-  marines: { name: "해병대", wall: "#b0946e", accent: "#8a2a2a", flag: "#e2b84a", pad: "rgba(138,42,42,.6)" },
-  guard: { name: "주방위군", wall: "#a8a28c", accent: "#6a6a52", flag: "#cfc3a0", pad: "rgba(110,110,84,.55)" },
-  air_guard: { name: "공군 주방위군", wall: "#aeb0b2", accent: "#5a6a7a", flag: "#b9c8d8", pad: "rgba(90,106,122,.55)" },
-  reserve: { name: "예비군", wall: "#a49e92", accent: "#6a6258", flag: "#d8cfba", pad: "rgba(106,98,88,.5)" },
-  other: { name: "군사 시설", wall: "#a2a2a2", accent: "#4a4a5a", flag: "#d0d0d0", pad: "rgba(74,74,90,.5)" },
+  army: { name: tr("육군", "Army"), wall: "#a8966a", accent: "#5f6b3a", flag: "#e0b44a", pad: "rgba(96,108,58,.72)" },
+  navy: { name: tr("해군", "Navy"), wall: "#98a4b2", accent: "#22406a", flag: "#e8e2d0", pad: "rgba(34,64,106,.62)" },
+  air: { name: tr("공군", "Air Force"), wall: "#b2bac4", accent: "#3a6aa8", flag: "#9cc4ec", pad: "rgba(58,106,168,.55)" },
+  marines: { name: tr("해병대", "Marines"), wall: "#b0946e", accent: "#8a2a2a", flag: "#e2b84a", pad: "rgba(138,42,42,.6)" },
+  guard: { name: tr("주방위군", "National Guard"), wall: "#a8a28c", accent: "#6a6a52", flag: "#cfc3a0", pad: "rgba(110,110,84,.55)" },
+  air_guard: { name: tr("공군 주방위군", "Air National Guard"), wall: "#aeb0b2", accent: "#5a6a7a", flag: "#b9c8d8", pad: "rgba(90,106,122,.55)" },
+  reserve: { name: tr("예비군", "Reserve"), wall: "#a49e92", accent: "#6a6258", flag: "#d8cfba", pad: "rgba(106,98,88,.5)" },
+  other: { name: tr("군사 시설", "Military site"), wall: "#a2a2a2", accent: "#4a4a5a", flag: "#d0d0d0", pad: "rgba(74,74,90,.5)" },
 };
 
 /** military.json component id → a fort kind above. */
@@ -467,9 +468,9 @@ export function drawProtected(ctx, sets, vp, o) {
 // --- wonders --------------------------------------------------------------------------------------------------------
 
 export const WONDER_KINDS = {
-  natural: { name: "자연 불가사의", ring: "#8fd07a", base: "#3f6a34", icon: "w-park" },
-  university: { name: "대학", ring: "#8fb8ec", base: "#2c4a78", icon: "w-university" },
-  landmark: { name: "문화유산", ring: "#ecc46a", base: "#6a4a1c", icon: "w-landmark" },
+  natural: { name: tr("자연 불가사의", "Natural wonder"), ring: "#8fd07a", base: "#3f6a34", icon: "w-park" },
+  university: { name: tr("대학", "University"), ring: "#8fb8ec", base: "#2c4a78", icon: "w-university" },
+  landmark: { name: tr("문화유산", "Cultural heritage"), ring: "#ecc46a", base: "#6a4a1c", icon: "w-landmark" },
 };
 
 /**

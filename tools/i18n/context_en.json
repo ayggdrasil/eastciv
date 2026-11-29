@@ -1,0 +1,4 @@
+{
+ "lenses": {"@lenses": {"나라": "Country"}},
+ "counties": {"@fields": {"나라": "Country"}}
+}

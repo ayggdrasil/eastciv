@@ -1,18 +1,30 @@
 // The maps this site shows. Every eastciv region keeps its data in data/<id>/ (built by the pipeline with
 // --region <id>); the US map is Andrej Karpathy's original usaciv, served unchanged from us/.
-// Each region also has its own page (<id>.html, made by tools/region_pages.py: index.html with data-region set), and
-// switching goes to that page: some hosts (claude.ai artifacts) refuse to reload a page, but open another one fine.
-// `r` in the URL (#r=europe or ?r=europe) still picks the region on index.html, for old links.
+// Each region also has its own pages (<id>.html in English, <id>.ko.html in Korean, made by tools/region_pages.py from
+// index.html with data-region and lang set), and switching goes to that page: some hosts (claude.ai artifacts) refuse to
+// reload a page, but open another one fine. `r` in the URL (#r=europe or ?r=europe) still picks the region on index.html,
+// for old links.
 
+import { EN, tr, pageFor } from "./i18n.js";
+
+const R = (id, emblem, ko, en, extra = {}) => ({ id, emblem, name: tr(ko[0], en[0]), short: tr(ko[1], en[1]), countries: tr(ko[2], en[2]), ...extra });
 export const REGIONS = [
-  { id: "world", name: "세계", short: "세계", emblem: "🌐", countries: "세계 전체 한 장: UN 회원국과 대만·코소보·팔레스타인·서사하라, 큰 해외 영토 (육각형 50 km)" },
-  { id: "neasia", name: "동북아시아", short: "동북아", emblem: "☯", countries: "한국 · 북한 · 중국 · 일본 · 러시아 · 몽골" },
-  { id: "seasia", name: "동남아시아", short: "동남아", emblem: "✦", countries: "인도네시아 · 필리핀 · 베트남 · 태국 · 미얀마 · 말레이시아 · 캄보디아 · 라오스 · 싱가포르 · 동티모르 · 브루나이" },
-  { id: "southasia", name: "남아시아", short: "남아시아", emblem: "✸", countries: "인도 · 파키스탄 · 방글라데시 · 아프가니스탄 · 네팔 · 스리랑카 · 부탄 · 몰디브" },
-  { id: "europe", name: "유럽", short: "유럽", emblem: "✶", countries: "EU 27개국 · 영국 · 노르웨이 · 스위스 · 아이슬란드 · 우크라이나 · 벨라루스 · 몰도바 · 서발칸" },
-  { id: "mideast", name: "중동", short: "중동", emblem: "☾", countries: "튀르키예 · 이란 · 이라크 · 사우디아라비아 · 이집트 · 이스라엘 · 팔레스타인 · 걸프 6국 · 캅카스 3국 등 19개국" },
-  { id: "africa", name: "아프리카", short: "아프리카", emblem: "✺", countries: "나이지리아 · 에티오피아 · 이집트 · 민주콩고 · 남아공 · 케냐 등 54개국 + 서사하라" },
-  { id: "us", name: "미국", short: "미국", emblem: "★", countries: "Andrej Karpathy의 원작 usaciv (영어)", href: "us/index.html", original: true },
+  R("world", "🌐", ["세계", "세계", "세계 전체 한 장: UN 회원국과 대만·코소보·팔레스타인·서사하라, 큰 해외 영토 (육각형 50 km)"],
+    ["World", "World", "The whole world on one map: UN members, Taiwan, Kosovo, Palestine, Western Sahara and large overseas territories (50 km hexes)"]),
+  R("neasia", "☯", ["동북아시아", "동북아", "한국 · 북한 · 중국 · 일본 · 러시아 · 몽골"],
+    ["Northeast Asia", "NE Asia", "South Korea · North Korea · China · Japan · Russia · Mongolia"]),
+  R("seasia", "✦", ["동남아시아", "동남아", "인도네시아 · 필리핀 · 베트남 · 태국 · 미얀마 · 말레이시아 · 캄보디아 · 라오스 · 싱가포르 · 동티모르 · 브루나이"],
+    ["Southeast Asia", "SE Asia", "Indonesia · Philippines · Vietnam · Thailand · Myanmar · Malaysia · Cambodia · Laos · Singapore · Timor-Leste · Brunei"]),
+  R("southasia", "✸", ["남아시아", "남아시아", "인도 · 파키스탄 · 방글라데시 · 아프가니스탄 · 네팔 · 스리랑카 · 부탄 · 몰디브"],
+    ["South Asia", "South Asia", "India · Pakistan · Bangladesh · Afghanistan · Nepal · Sri Lanka · Bhutan · Maldives"]),
+  R("europe", "✶", ["유럽", "유럽", "EU 27개국 · 영국 · 노르웨이 · 스위스 · 아이슬란드 · 우크라이나 · 벨라루스 · 몰도바 · 서발칸"],
+    ["Europe", "Europe", "EU 27 · UK · Norway · Switzerland · Iceland · Ukraine · Belarus · Moldova · Western Balkans"]),
+  R("mideast", "☾", ["중동", "중동", "튀르키예 · 이란 · 이라크 · 사우디아라비아 · 이집트 · 이스라엘 · 팔레스타인 · 걸프 6국 · 캅카스 3국 등 19개국"],
+    ["Middle East", "Middle East", "Türkiye · Iran · Iraq · Saudi Arabia · Egypt · Israel · Palestine · the six Gulf states · the three Caucasus states: 19 in all"]),
+  R("africa", "✺", ["아프리카", "아프리카", "나이지리아 · 에티오피아 · 이집트 · 민주콩고 · 남아공 · 케냐 등 54개국 + 서사하라"],
+    ["Africa", "Africa", "Nigeria · Ethiopia · Egypt · DR Congo · South Africa · Kenya and the rest: 54 countries + Western Sahara"]),
+  R("us", "★", ["미국", "미국", "Andrej Karpathy의 원작 usaciv (영어)"], ["United States", "USA", "Andrej Karpathy's original usaciv (English only)"],
+    { href: "us/index.html", original: true }),
 ];
 export const DEFAULT_REGION = "world";
 
@@ -26,10 +38,15 @@ export function currentRegionId() {
   return REGIONS.some((r) => r.id === id && !r.href) ? id : DEFAULT_REGION;
 }
 
-/** The page that shows a region. */
+/** The page that shows a region (in this page's language). */
 export function regionPage(id) {
   const r = REGIONS.find((x) => x.id === id);
-  return r?.href || `${id}.html`;
+  return r?.href || pageFor(id);
+}
+
+/** Open this map in the other language, keeping the view (the hash holds lens, selection and camera). */
+export function switchLang() {
+  location.href = pageFor(REGION, EN ? "ko" : "en") + location.hash;
 }
 
 export const REGION = currentRegionId();
@@ -48,11 +65,12 @@ export function initRegionPicker(brandEl, popEl) {
     <button type="button" class="region-item${r.id === REGION ? " current" : ""}" data-region="${r.id}" role="menuitem"
       ${r.id === REGION ? 'aria-current="true"' : ""}>
       <span class="region-emblem" aria-hidden="true">${r.emblem}</span>
-      <span class="region-txt"><b>${r.name}${r.original ? ' <em class="region-tag">원작</em>' : ""}</b><small>${r.countries}</small></span>
+      <span class="region-txt"><b>${r.name}${r.original ? ` <em class="region-tag">${tr("원작", "original")}</em>` : ""}</b><small>${r.countries}</small></span>
       ${r.href ? '<span class="region-ext" aria-hidden="true">↗</span>' : ""}
     </button>`).join("");
-  popEl.innerHTML = `<div class="region-head">지도 고르기</div><div class="region-list" role="menu">${items}</div>
-    <p class="region-foot">미국 지도는 Andrej Karpathy가 만든 원작(usaciv)을 그대로 실었습니다. 나머지는 같은 코드를 세계 전체와 지역마다 다시 돌린 것입니다. 지역 지도가 더 촘촘합니다(육각형 20~30 km).</p>`;
+  popEl.innerHTML = `<div class="region-head">${tr("지도 고르기", "Choose a map")}</div><div class="region-list" role="menu">${items}</div>
+    <p class="region-foot">${tr("미국 지도는 Andrej Karpathy가 만든 원작(usaciv)을 그대로 실었습니다. 나머지는 같은 코드를 세계 전체와 지역마다 다시 돌린 것입니다. 지역 지도가 더 촘촘합니다(육각형 20~30 km).",
+      "The US map is Andrej Karpathy's original (usaciv), unchanged. The others run the same code again for the whole world and for each region. The regional maps are finer (20–30 km hexes).")}</p>`;
   const open = (on) => {
     popEl.hidden = !on;
     brandEl.setAttribute("aria-expanded", on ? "true" : "false");
@@ -80,7 +98,7 @@ export function initRegionPicker(brandEl, popEl) {
 // Filled in once the region's data has loaded (main.js): country short names and the region's labels, for the
 // panels and extensions that name countries.
 export const COUNTRY_SHORT = {};
-export const REGION_TEXT = { name: REGION_INFO.name, short: REGION_INFO.short, group: "여러 나라" };
+export const REGION_TEXT = { name: REGION_INFO.name, short: REGION_INFO.short, group: tr("여러 나라", "several countries") };
 export function setRegionData(world, nation) {
   for (const c of nation?.countries || []) COUNTRY_SHORT[c.iso3] = c.short;
   const r = world?.region || {};

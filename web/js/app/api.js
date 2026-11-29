@@ -8,6 +8,7 @@
 //   createMapToggles(opts)     app.ui.addMapToggle / mapToggles: switches for map layers, kept in the hash (layers=)
 //
 // main.js assembles the full `app` (see its "extension API" section); the exact surface is documented there.
+import { tr } from "../i18n.js";
 import { parseHash, formatHash } from "./urlstate.js";
 import { icon } from "../ui/icon.js";
 import { hasIcon } from "../icons.js";
@@ -434,14 +435,14 @@ export function createMapToggles({ dock, after, area, hash, onChange }) {
     btn.setAttribute("aria-haspopup", "true");
     btn.setAttribute("aria-expanded", "false");
     btn.setAttribute("aria-controls", "map-layers-pop");
-    btn.title = "지도 층: 도로, 철도, 항구, 불가사의, 교역로 등";
+    btn.title = tr("지도 층: 도로, 철도, 항구, 불가사의, 교역로 등", "Map layers: roads, rail, ports, wonders, trade routes and more");
     dock.insertBefore(btn, after && after.parentNode === dock ? after.nextSibling : dock.firstChild);
     pop = document.createElement("div");
     pop.id = "map-layers-pop";
     pop.className = "panel map-layers-pop";
     pop.hidden = true;
     pop.setAttribute("role", "menu");
-    pop.setAttribute("aria-label", "지도 층");
+    pop.setAttribute("aria-label", tr("지도 층", "Map layers"));
     (area || document.body).insertBefore(pop, (area || document.body).firstChild);
     btn.onclick = () => (pop.hidden ? open() : close());
     pop.onclick = (e) => {
@@ -475,10 +476,10 @@ export function createMapToggles({ dock, after, area, hash, onChange }) {
     btn.hidden = !list.length;
     const nOn = list.filter(isOn).length;
     btn.classList.toggle("active", nOn > 0);
-    btn.setAttribute("aria-label", `지도 층 (${list.length}개 중 ${nOn}개 켜짐)`);
-    btn.innerHTML = `${glyph("terrain", 15)}<span>지도</span>${nOn ? `<b class="ml-count">${nOn}</b>` : ""}`;
+    btn.setAttribute("aria-label", tr(`지도 층 (${list.length}개 중 ${nOn}개 켜짐)`, `Map layers (${nOn} of ${list.length} on)`));
+    btn.innerHTML = `${glyph("terrain", 15)}<span>${tr("지도", "Map")}</span>${nOn ? `<b class="ml-count">${nOn}</b>` : ""}`;
     if (pop.hidden) return;
-    pop.innerHTML = `<div class="ml-head">지도 층</div>` + list.map((t) => {
+    pop.innerHTML = `<div class="ml-head">${tr("지도 층", "Map layers")}</div>` + list.map((t) => {
       const on = isOn(t);
       return `<button type="button" class="ml-row${on ? " on" : ""}" role="menuitemcheckbox" aria-checked="${on}" data-toggle="${esc(t.id)}"
         ${t.title ? `title="${esc(t.title)}"` : ""}><span class="ml-ic">${glyph(t.icon, 16)}</span><span class="ml-lbl">${esc(t.label)}</span>

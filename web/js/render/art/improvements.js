@@ -19,6 +19,7 @@
 //   MODE_STYLE                                          per FAF mode: colour, dash, marker kind, label
 //   routeArc(grid, cellA, cellB, bow) → arc               the trade-route arc geometry (for advisors drawing the same)
 //   drawTradeMarker(ctx, kind, x, y, sizePx)              the medallion marker (screen units)
+import { tr } from "../../i18n.js";
 import { bucketPx, deviceScale, getSprite, drawSprite } from "./sprites.js";
 
 const H = Math.sqrt(3) / 2; // edge-midpoint distance in hex radii
@@ -483,13 +484,13 @@ function paintAirport(g, upx, tier) {
 /** Per FAF mode: line colour (saturated, to read on any terrain over a parchment halo), dash pattern (in line widths;
  * null = solid), marker kind and a label. */
 export const MODE_STYLE = {
-  truck: { color: "#ee8a1e", dash: [2.4, 1.1], marker: "cart", label: "도로" },
-  rail: { color: "#d2402f", dash: [3.2, 0.9], marker: "rail", label: "철도·육로" },
-  water: { color: "#1f8ad2", dash: [2.4, 1.1], marker: "boat", label: "바닷길" },
-  air: { color: "#18a99a", dash: [1.4, 1.2], marker: "plane", label: "항공" },
-  multiple: { color: "#9b4fd0", dash: [2.4, 1.1], marker: "cart", label: "여러 수단" },
-  pipeline: { color: "#3a3430", dash: null, dots: "#f0a830", marker: "barrel", label: "파이프라인" },
-  other: { color: "#7d7466", dash: [1.6, 1.4], marker: "cart", label: "기타" },
+  truck: { color: "#ee8a1e", dash: [2.4, 1.1], marker: "cart", label: tr("도로", "Road") },
+  rail: { color: "#d2402f", dash: [3.2, 0.9], marker: "rail", label: tr("철도·육로", "Rail & overland") },
+  water: { color: "#1f8ad2", dash: [2.4, 1.1], marker: "boat", label: tr("바닷길", "Sea") },
+  air: { color: "#18a99a", dash: [1.4, 1.2], marker: "plane", label: tr("항공", "Air") },
+  multiple: { color: "#9b4fd0", dash: [2.4, 1.1], marker: "cart", label: tr("여러 수단", "Multiple modes") },
+  pipeline: { color: "#3a3430", dash: null, dots: "#f0a830", marker: "barrel", label: tr("파이프라인", "Pipeline") },
+  other: { color: "#7d7466", dash: [1.6, 1.4], marker: "cart", label: tr("기타", "Other") },
 };
 
 export const TOP_ROUTES = 10; // drawn wider and fully opaque; the rest thinner and lighter

@@ -26,6 +26,7 @@ before processing anything when a file is missing. (--force can't be combined.)
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 
 
@@ -163,6 +164,14 @@ def cmd_build(names, force=False, with_deps=False, builders=None):
         print(f"    done in {time.time() - t:.1f}s")
 
 
+def cmd_translate() -> None:
+    """Refresh web/data/<region>/en.json (the English text of the region's data) after a build."""
+    from .core.region import REGION
+
+    tool = Path(__file__).resolve().parents[1] / "tools" / "translate_data.py"
+    subprocess.run([sys.executable, str(tool), REGION], check=True)
+
+
 def cmd_check() -> int:
     from . import check
 
@@ -207,12 +216,14 @@ def main(argv=None):
         cmd_process(a.names)
     elif a.command == "build":
         cmd_build(a.names, a.force, a.deps)
+        cmd_translate()
     elif a.command == "check":
         sys.exit(cmd_check())
     elif a.command == "all":
         cmd_fetch([], a.force)
         cmd_process([])
         cmd_build([], a.force)
+        cmd_translate()
         if cmd_check():  # WARNs are reported but don't fail the run; FAILs do
             sys.exit(1)
     elif a.command == "list":

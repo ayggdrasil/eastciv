@@ -12,26 +12,27 @@ import { emblem } from "./core/emblems.js";
 import { frameNation } from "./core/frame.js";
 import { esc, el } from "./core/util.js";
 import { icon } from "../../ui/icon.js";
+import { tr } from "../../i18n.js";
 
 export const ADVISORS = [
-  { id: "energy", name: "에너지·자원", role: "전력 대신", color: "#d98a2b", dark: "#3a1f08", blurb: "전기는 어디서 오고, 땅 밑에는 무엇이 있는가.", load: () => import("./views/energy.js") },
-  { id: "economy", name: "경제", role: "재무 대신", color: "#c9a43a", dark: "#3a2c08", blurb: "누가 무엇을 만드는가: 나라·성·도시의 GDP와 산업 구조.", load: () => import("./views/economy.js") },
-  { id: "people", name: "인구", role: "호적 관리관", color: "#c46a4f", dark: "#3a140c", blurb: "사람들은 어디에 살고, 어디서 늘고 어디서 줄어드는가.", load: () => import("./views/people.js") },
-  { id: "knowledge", name: "지식·문화", role: "왕실 학자", color: "#4a86d6", dark: "#0a1c3a", blurb: "대학과 박물관, 그리고 유네스코 세계유산.", load: () => import("./views/knowledge.js") },
-  { id: "land", name: "땅", role: "측량 감독관", color: "#6e9a3c", dark: "#18280a", blurb: "타이가, 스텝, 사막, 논, 도시: 무엇이 땅을 덮고 있는가.", load: () => import("./views/land.js") },
-  { id: "hazards", name: "재해", role: "천문 관측관", color: "#b0553a", dark: "#2e0f08", blurb: "1976년 이후 규모 5 이상 지진: 어디가 흔들리는가.", load: () => import("./views/hazards.js") },
-  { id: "military", name: "군사", role: "장군", color: "#8796ab", dark: "#141b26", blurb: "나라별 병력과 국방비, 지도에 실린 기지.", load: () => import("./views/military.js") },
-  { id: "commerce", name: "교역", role: "무역 대신", color: "#2fa4b8", dark: "#062630", blurb: "나라 사이의 큰 교역로와 주요 품목, 항구와 공항.", load: () => import("./views/commerce.js") },
-  { id: "explorer", name: "탐색기", role: "지도 제작자", color: "#9a7bc9", dark: "#1e1236", blurb: "모든 숫자를 마음대로: 성·도나 도시, 어떤 열이든, 어떤 차트든.", load: () => import("./views/explorer.js") },
+  { id: "energy", name: tr("에너지·자원", "Energy & Resources"), role: tr("전력 대신", "Minister of Power"), color: "#d98a2b", dark: "#3a1f08", blurb: tr("전기는 어디서 오고, 땅 밑에는 무엇이 있는가.", "Where the power comes from, and what lies underground."), load: () => import("./views/energy.js") },
+  { id: "economy", name: tr("경제", "Economy"), role: tr("재무 대신", "Treasurer"), color: "#c9a43a", dark: "#3a2c08", blurb: tr("누가 무엇을 만드는가: 나라·성·도시의 GDP와 산업 구조.", "Who makes what: GDP and industry by country, province and city."), load: () => import("./views/economy.js") },
+  { id: "people", name: tr("인구", "People"), role: tr("호적 관리관", "Keeper of the Census"), color: "#c46a4f", dark: "#3a140c", blurb: tr("사람들은 어디에 살고, 어디서 늘고 어디서 줄어드는가.", "Where people live, and where their numbers grow or shrink."), load: () => import("./views/people.js") },
+  { id: "knowledge", name: tr("지식·문화", "Knowledge & Culture"), role: tr("왕실 학자", "Royal Scholar"), color: "#4a86d6", dark: "#0a1c3a", blurb: tr("대학과 박물관, 그리고 유네스코 세계유산.", "Universities and museums, and UNESCO World Heritage sites."), load: () => import("./views/knowledge.js") },
+  { id: "land", name: tr("땅", "Land"), role: tr("측량 감독관", "Surveyor General"), color: "#6e9a3c", dark: "#18280a", blurb: tr("타이가, 스텝, 사막, 논, 도시: 무엇이 땅을 덮고 있는가.", "Taiga, steppe, desert, paddy and city: what covers the land."), load: () => import("./views/land.js") },
+  { id: "hazards", name: tr("재해", "Hazards"), role: tr("천문 관측관", "Astronomer Royal"), color: "#b0553a", dark: "#2e0f08", blurb: tr("1976년 이후 규모 5 이상 지진: 어디가 흔들리는가.", "Earthquakes of magnitude 5 and above since 1976: where the ground shakes."), load: () => import("./views/hazards.js") },
+  { id: "military", name: tr("군사", "Military"), role: tr("장군", "General"), color: "#8796ab", dark: "#141b26", blurb: tr("나라별 병력과 국방비, 지도에 실린 기지.", "Troops and defense spending by country, and the bases on the map."), load: () => import("./views/military.js") },
+  { id: "commerce", name: tr("교역", "Commerce"), role: tr("무역 대신", "Master of Trade"), color: "#2fa4b8", dark: "#062630", blurb: tr("나라 사이의 큰 교역로와 주요 품목, 항구와 공항.", "The great trade routes between countries, the main goods, and the ports and airports."), load: () => import("./views/commerce.js") },
+  { id: "explorer", name: tr("탐색기", "Explorer"), role: tr("지도 제작자", "Cartographer"), color: "#9a7bc9", dark: "#1e1236", blurb: tr("모든 숫자를 마음대로: 성·도나 도시, 어떤 열이든, 어떤 차트든.", "Slice and dice every number: provinces or cities, any columns, any chart."), load: () => import("./views/explorer.js") },
 ];
 const byId = new Map(ADVISORS.map((a) => [a.id, a]));
 // The council picker groups its advisors (any advisor not listed here is added to the last group).
 const COUNCIL = (() => {
   const g = [
-    { label: "부와 일", ids: ["economy", "commerce", "energy"] },
-    { label: "사람과 땅", ids: ["people", "knowledge", "land", "hazards"] },
-    { label: "국방", ids: ["military"] },
-    { label: "직접 묻기", ids: ["explorer"] },
+    { label: tr("부와 일", "Wealth and work"), ids: ["economy", "commerce", "energy"] },
+    { label: tr("사람과 땅", "People and land"), ids: ["people", "knowledge", "land", "hazards"] },
+    { label: tr("국방", "Defense"), ids: ["military"] },
+    { label: tr("직접 묻기", "Your own questions"), ids: ["explorer"] },
   ];
   const listed = new Set(g.flatMap((x) => x.ids));
   g[g.length - 1].ids.push(...ADVISORS.filter((a) => !listed.has(a.id)).map((a) => a.id));
@@ -68,18 +69,18 @@ export function install(app) {
 
   // --- top-bar button ---------------------------------------------------------------------------------------------
   const btn = app.ui.addTopButton({
-    id: "btn-advisors", icon: "g-people", label: "고문", title: "고문단: 지도 뒤의 데이터 탐색",
+    id: "btn-advisors", icon: "g-people", label: tr("고문", "Advisors"), title: tr("고문단: 지도 뒤의 데이터 탐색", "Advisors: explore the data behind the map"),
     onClick: () => (app.mode === "advisor" ? app.setMode(null) : app.setMode("advisor", { id: lastId })),
   });
   if (btn) {
-    btn.innerHTML = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5 3 7v2h18V7z" fill="currentColor"/><path d="M5 10.5h2.6v7H5zM10.7 10.5h2.6v7h-2.6zM16.4 10.5H19v7h-2.6zM3.5 19h17v2.5h-17z" fill="currentColor"/></svg><span class="lbl">고문</span>`;
+    btn.innerHTML = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5 3 7v2h18V7z" fill="currentColor"/><path d="M5 10.5h2.6v7H5zM10.7 10.5h2.6v7h-2.6zM16.4 10.5H19v7h-2.6zM3.5 19h17v2.5h-17z" fill="currentColor"/></svg><span class="lbl">${tr("고문", "Advisors")}</span>`;
     btn.setAttribute("aria-pressed", "false");
   }
   app.on("mode", ({ name }) => btn?.setAttribute("aria-pressed", String(name === "advisor")));
 
   // --- dock shell -------------------------------------------------------------------------------------------------
   function shell() {
-    dock = app.ui.dock("left", { width: dockW(), label: "고문단" });
+    dock = app.ui.dock("left", { width: dockW(), label: tr("고문단", "Advisors") });
     if (dock.querySelector(".adv-root")) return dock.querySelector(".adv-root");
     dock.innerHTML = "";
     dock.classList.add("adv-dock");
@@ -87,9 +88,9 @@ export function install(app) {
     root.innerHTML = `
       <div class="adv-grip" aria-hidden="true"></div>
       <header class="adv-head">
-        <button type="button" class="adv-council-btn" data-adv="council" title="모든 고문">${icon("g-people", "👥", { size: 14 })}<span>고문단</span></button>
-        <nav class="adv-tabs" role="tablist" aria-label="고문">${ADVISORS.map((a) => `<button type="button" role="tab" data-adv="${a.id}" aria-selected="false" title="${esc(`${a.name}: ${a.role}`)}" style="--adv:${a.color}">${emblem(a, 30)}<span class="sr-only">${esc(a.name)}</span></button>`).join("")}</nav>
-        <button type="button" class="icon-btn adv-close" aria-label="고문단 닫기 (Esc)" title="닫기 (Esc)">${icon("close", "✕", { size: 12 })}</button>
+        <button type="button" class="adv-council-btn" data-adv="council" title="${tr("모든 고문", "All advisors")}">${icon("g-people", "👥", { size: 14 })}<span>${tr("고문단", "Council")}</span></button>
+        <nav class="adv-tabs" role="tablist" aria-label="${tr("고문", "Advisors")}">${ADVISORS.map((a) => `<button type="button" role="tab" data-adv="${a.id}" aria-selected="false" title="${esc(`${a.name}: ${a.role}`)}" style="--adv:${a.color}">${emblem(a, 30)}<span class="sr-only">${esc(a.name)}</span></button>`).join("")}</nav>
+        <button type="button" class="icon-btn adv-close" aria-label="${tr("고문단 닫기 (Esc)", "Close the advisors (Esc)")}" title="${tr("닫기 (Esc)", "Close (Esc)")}">${icon("close", "✕", { size: 12 })}</button>
       </header>
       <div class="adv-main" tabindex="-1"></div>`;
     dock.appendChild(root);
@@ -163,13 +164,13 @@ export function install(app) {
       main.querySelectorAll(".adv-card").forEach((c) => c.addEventListener("click", () => switchTo(c.dataset.adv)));
       return;
     }
-    main.innerHTML = `${titleHtml(adv)}<div class="adv-body"><div class="adv-loading">${esc(adv.role)}이(가) 숫자를 모으는 중…</div></div>`;
+    main.innerHTML = `${titleHtml(adv)}<div class="adv-body"><div class="adv-loading">${tr(`${esc(adv.role)}이(가) 숫자를 모으는 중…`, `The ${esc(adv.role.toLowerCase())} is gathering the figures…`)}</div></div>`;
     let mod;
     try {
       [mod] = await Promise.all([adv.load(), ensureData()]);
     } catch (err) {
       console.error(err);
-      if (my === token) main.querySelector(".adv-body").innerHTML = `<p class="adv-empty pad">이 고문을 불러오지 못했습니다 (${esc(err.message || err)}).</p>`;
+      if (my === token) main.querySelector(".adv-body").innerHTML = `<p class="adv-empty pad">${tr(`이 고문을 불러오지 못했습니다 (${esc(err.message || err)}).`, `This advisor could not load (${esc(err.message || err)}).`)}</p>`;
       return;
     }
     if (my !== token || app.mode !== "advisor") return;
@@ -217,7 +218,7 @@ export function install(app) {
       a.api = (await mod.mount(ctx)) || {};
     } catch (err) {
       console.error(`advisor "${adv.id}" failed`, err);
-      body.insertAdjacentHTML("beforeend", `<p class="adv-empty pad">이 고문을 그리다 문제가 생겼습니다.</p>`);
+      body.insertAdjacentHTML("beforeend", `<p class="adv-empty pad">${tr("이 고문을 그리다 문제가 생겼습니다.", "Something went wrong drawing this advisor.")}</p>`);
       a.api = {};
     }
     loading?.remove();
@@ -243,11 +244,11 @@ export function install(app) {
   }
 
   function councilHtml() {
-    return `<div class="adv-title council"><div class="adv-titles"><div class="adv-kind">고문단</div><h2>고문</h2>
-      <p>고문마다 실제 경제·땅의 한 부분을 다루는 대시보드를 엽니다. 무엇이든 올려 두면 지도에서 보이고, 지도 위에 올리면 차트에서 찾아 주며, 누르면 깊이 들어갑니다.</p></div></div>
+    return `<div class="adv-title council"><div class="adv-titles"><div class="adv-kind">${tr("고문단", "Your council")}</div><h2>${tr("고문", "Advisors")}</h2>
+      <p>${tr("고문마다 실제 경제·땅의 한 부분을 다루는 대시보드를 엽니다. 무엇이든 올려 두면 지도에서 보이고, 지도 위에 올리면 차트에서 찾아 주며, 누르면 깊이 들어갑니다.", "Each advisor opens a dashboard on one part of the real economy and land. Hover anything to see it on the map; hover the map to find it in the charts; click to drill in.")}</p></div></div>
       ${COUNCIL.map((g) => `<h4 class="adv-council-h">${esc(g.label)}</h4><div class="adv-council">${g.ids.map((id) => byId.get(id)).filter(Boolean).map((a) => `<button type="button" class="adv-card" data-adv="${a.id}" style="--adv:${a.color}">
         ${emblem(a, 48)}<span class="t"><span class="r">${esc(a.role)}</span><b>${esc(a.name)}</b><span class="d">${esc(a.blurb)}</span></span></button>`).join("")}</div>`).join("")}
-      <p class="adv-note pad">모든 숫자는 공개 데이터입니다: UN 세계도시화전망, GHSL 인구 격자, Kummu 외 격자 GDP, DOSE 지역 경제, 세계은행, ESA CCI 토지피복, NOAA ETOPO, USGS 지진, WRI 발전소, UN Comtrade, 위키데이터, Natural Earth. 대시보드마다 아래에 출처와 주의점이 있습니다.</p>`;
+      <p class="adv-note pad">${tr("모든 숫자는 공개 데이터입니다: UN 세계도시화전망, GHSL 인구 격자, Kummu 외 격자 GDP, DOSE 지역 경제, 세계은행, ESA CCI 토지피복, NOAA ETOPO, USGS 지진, WRI 발전소, UN Comtrade, 위키데이터, Natural Earth. 대시보드마다 아래에 출처와 주의점이 있습니다.", "All figures are public data: UN World Urbanization Prospects, the GHSL population grid, Kummu et al. gridded GDP, DOSE regional economies, the World Bank, ESA CCI land cover, NOAA ETOPO, USGS earthquakes, WRI power plants, UN Comtrade, Wikidata and Natural Earth. Each dashboard lists its sources and caveats at the bottom.")}</p>`;
   }
 
   // --- map → dashboard --------------------------------------------------------------------------------------------

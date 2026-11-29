@@ -2,7 +2,11 @@
 
 The pipeline (Python) and the browser (web/js) agree on these files in `web/data/<region>/` (one folder per map:
 `world`, `neasia`, `seasia`, `southasia`, `europe`, `mideast`, `africa`; `pipeline ... --region <id>` builds one, and each has
-its page `<id>.html` with `<html data-region>`, read by `web/js/region.js`). `world.json` and `nation.json` carry a `region` object (`id`, `name`, `short`, `group`, `hex_km`, `projection_ko`,
+its pages `<id>.html` (English) and `<id>.ko.html` (Korean) with `<html data-region lang>`, read by `web/js/region.js` and
+`web/js/i18n.js`). The pipeline writes all text in Korean; `en.json` in each folder (written by `tools/translate_data.py`, not a
+builder) is `{"version": 1, "region", "strings": {korean: english}, "files": {file: {"@<top-level key>": {korean: english}}}}`,
+and English pages replace every Korean string, values and object keys alike, as each file loads, so the same Korean string must
+mean the same English everywhere (`files` holds the few exceptions) and province names and short names stay unique in English. `world.json` and `nation.json` carry a `region` object (`id`, `name`, `short`, `group`, `hex_km`, `projection_ko`,
 `notes`, `foreign`) that the UI uses for every region-specific sentence. Change a contract here first, then on
 both sides. All coordinates are **map km**: Albers equal-area (Equal Earth on the world map), origin top-left, y **down** (see `pipeline/core/geo.py`).
 Per-cell arrays have length `grid.cols * grid.rows`, with index `row * cols + col` (pointy-top, odd-r layout, see

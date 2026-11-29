@@ -7,9 +7,30 @@ Andrej Karpathy의 [usaciv](https://karpathy.ai/usaciv)(미국판, MIT 라이선
 파이프라인을 세계 공개 데이터로 새로 만들고 화면을 한국어로 옮겼습니다. 지어낸 숫자는 없습니다: 모든 타일·도시·숫자는 공개
 데이터에서 왔고, 앱 안의 **연감**에 파일 단위(주소, 날짜, sha256)로 적혀 있습니다.
 
+**English.** The whole world, and Northeast Asia, Southeast Asia, South Asia, Europe, the Middle East and Africa, drawn like a
+4X strategy-game map from public data, built on Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv) (MIT). The site opens in
+English; the **한국어** button at the top right switches to Korean (every map has `<id>.html` in English and `<id>.ko.html` in Korean).
+Run it with `uv run python -m pipeline serve`. The rest of this README is in Korean.
+
+## 언어
+
+화면은 영어가 기본이고 한국어도 그대로 있습니다. 오른쪽 위 **한국어 / English** 버튼으로 바꾸면 보던 화면(렌즈, 선택, 시점)을
+그대로 다른 언어로 엽니다. 지도마다 영어 페이지 `<id>.html`과 한국어 페이지 `<id>.ko.html`이 있습니다(`tools/region_pages.py`가
+`index.html`에서 만든다).
+
+- **화면 글자**는 코드에 두 언어를 나란히 적었습니다: `tr("한국어", "English")` (`web/js/i18n.js`).
+- **데이터 글자**는 파이프라인이 한국어로 씁니다. `tools/translate_data.py`가 지역마다 `web/data/<지역>/en.json`(그 지역 데이터의
+  모든 한국어 문자열 → 영어)을 만들고, 영어 페이지는 파일을 읽을 때 바꿔 끼웁니다. 이름은 데이터의 영어 이름(Natural Earth,
+  위키데이터)을, 조합된 문장은 패턴을, 나머지 고정 문장은 `tools/i18n/phrases_en.json`을 씁니다. 이름 수정은
+  `tools/i18n/names_en.json`, 한 파일 안에서만 다르게 읽는 낱말(렌즈 이름 '나라' = Country, 일본의 나라 = Nara)은
+  `tools/i18n/context_en.json`에 둡니다.
+- `pipeline build`와 `pipeline all`은 끝에 번역표를 다시 만듭니다. 새 한국어 문장이 생기면 번역되지 않은 채 남고 그 수가
+  출력됩니다: `uv run python tools/translate_data.py --missing missing.json`으로 목록을 뽑아 `phrases_en.json`에 더하세요.
+
 ## 여덟 개의 지도
 
-처음 열면 세계 지도가 나옵니다. 왼쪽 위의 지역 이름을 누르면 지도를 바꿉니다(지도마다 `world.html`, `europe.html`처럼 따로 된 페이지).
+처음 열면 세계 지도가 영어로 나옵니다. 왼쪽 위의 지역 이름을 누르면 지도를 바꿉니다(지도마다 `world.html`, `europe.html`처럼 따로 된
+페이지, 한국어는 `world.ko.html`, `europe.ko.html`).
 
 | 지도 | 나라 | 육각형 | 성·도 | 도시 |
 |---|---|---|---|---|
@@ -147,10 +168,12 @@ pipeline/
               military, disasters, counties) → catalog
   check.py    web/data/<지역> 검사
 web/          정적 사이트 (ES 모듈 + Canvas 2D, 프레임워크·빌드 없음). usaciv의 화면 코드를 이 데이터에 맞게 고쳤다.
-  js/region.js  지도 목록과 지역 선택
+  js/region.js  지도 목록과 지역 선택, 언어 전환
+  js/i18n.js    페이지 언어, tr(한국어, 영어), 데이터 번역표 적용
   data/<지역>/  지역마다의 화면 데이터
   us/           Andrej Karpathy의 원작 usaciv (MIT, us/LICENSE.txt)
-tools/        devserver.py: 캐시 없는 개발 서버
+tools/        devserver.py: 캐시 없는 개발 서버 · region_pages.py: 지도마다 영어·한국어 페이지 ·
+              translate_data.py + i18n/: 데이터의 영어 번역표(web/data/<지역>/en.json)
 ```
 
 `web/dev/`의 미술 갤러리와 예고편 제작기는 미국판 그대로라 이 데이터로는 맞지 않는다(배포 묶음에서 빠진다).

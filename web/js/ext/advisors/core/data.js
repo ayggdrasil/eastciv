@@ -6,10 +6,12 @@
 //   row   = {key, name, sub, level, ref, v: {fieldKey: value}}
 //   field = {key, label, format, unit, higher_is, source, description, lens?, group, derived?}
 import { fin, ratio } from "./util.js";
+import { tr } from "../../../i18n.js";
 
 const LAND_KEYS = ["forest", "crop", "pasture", "grass", "shrub", "wetland", "developed"];
 export const LAND_LABEL = {
-  forest: "산림", crop: "농경지", pasture: "농경·자연 혼합", grass: "초원", shrub: "관목·사막", wetland: "습지", developed: "시가지",
+  forest: tr("산림", "Forest"), crop: tr("농경지", "Cropland"), pasture: tr("농경·자연 혼합", "Farmland and wild mix"), grass: tr("초원", "Grassland"),
+  shrub: tr("관목·사막", "Shrub and desert"), wetland: tr("습지", "Wetland"), developed: tr("시가지", "Built-up"),
 };
 export const LAND_COLOR = {
   forest: "#3f7a3a", crop: "#d2c457", pasture: "#93b852", grass: "#b9b06a", shrub: "#c9a874", wetland: "#4f9a86", developed: "#9a8f9e",
@@ -40,7 +42,7 @@ export function buildData(app) {
   const srcTitle = new Map(sources.map((s) => [s.id, s]));
   const nat = nation.nation || {};
   const vintage = nation.vintage || "";
-  const F = (key, label, format, o = {}) => ({ key, label, format, unit: o.unit || null, higher_is: o.higher_is || "neutral", source: o.source || "", description: o.description || "", lens: o.lens || null, group: o.group || "경제", derived: !!o.derived });
+  const F = (key, label, format, o = {}) => ({ key, label, format, unit: o.unit || null, higher_is: o.higher_is || "neutral", source: o.source || "", description: o.description || "", lens: o.lens || null, group: o.group || tr("경제", "Economy"), derived: !!o.derived });
   const Y = Object.fromEntries((nation.yields || []).map((y) => [y.key, y]));
 
   // --- resources by place ---------------------------------------------------------------------------------------
@@ -65,22 +67,22 @@ export function buildData(app) {
     density: o.density ?? null,
   });
   const commonFields = (geoNote) => [
-    F("country", "나라", "text", { group: "이름" }),
-    F("population", "인구", "int", { unit: "명", source: geoNote === "city" ? "wup_cities" : "ghsl_pop", group: "사람", lens: "density",
-      description: geoNote === "city" ? "2025년 도시권 인구 (UN WUP 2025)." : "2025년 거주 인구 (GHS-POP, 육각형 합)." }),
-    F("growth", "인구 증감", "signed", { unit: geoNote === "city" ? "2020→2025" : "2015→2025", source: geoNote === "city" ? "wup_cities" : "ghsl_pop", group: "사람", lens: "growth",
-      description: geoNote === "city" ? "2020→2025년 인구 변화 (UN WUP 2025 추계)." : "2015→2025년 인구 변화 (GHS-POP)." }),
-    F("density", "인구 밀도", "float", { unit: "명/km²", group: "사람", lens: "density", description: "인구 ÷ 면적." }),
-    F("gdp", "GDP (PPP)", "money", { unit: "PPP 달러", source: "kummu_gdp", description: `${Y.gold?.description || "GDP"}` }),
-    F("gdp_pc", "1인당 GDP", "usd", { unit: "PPP 달러 / 명", higher_is: "good", source: "kummu_gdp", lens: "gdp_pc", description: "GDP ÷ 인구." }),
-    F("y_food", "식량", "money", { unit: "PPP 달러", source: "dose", group: "산출량", description: Y.food?.description || "" }),
-    F("y_production", "생산", "money", { unit: "PPP 달러", source: "dose", group: "산출량", description: Y.production?.description || "" }),
-    F("y_science", "과학 (대학)", "int", { unit: "곳", source: "wikidata", group: "산출량", description: Y.science?.description || "" }),
-    F("y_culture", "문화 (박물관)", "int", { unit: "곳", source: "wikidata", group: "산출량", description: Y.culture?.description || "" }),
-    F("science_pm", "대학 / 100만 명", "float", { unit: "곳", source: "wikidata", group: "지식·문화", lens: "universities", description: "대학 수 ÷ 인구 × 100만." }),
-    F("culture_pm", "박물관 / 100만 명", "float", { unit: "곳", source: "wikidata", group: "지식·문화", lens: "museums", description: "박물관 수 ÷ 인구 × 100만." }),
-    F("agri_share", "1차 산업 비중", "pct", { unit: "GDP 중", source: "dose", lens: "agri_share", description: "GDP 중 농림어업 비중 (성·도 값)." }),
-    F("industry_share", "2차 산업 비중", "pct", { unit: "GDP 중", source: "dose", lens: "industry_share", description: "GDP 중 광공업·건설 비중 (성·도 값)." }),
+    F("country", tr("나라", "Country"), "text", { group: tr("이름", "Name") }),
+    F("population", tr("인구", "Population"), "int", { unit: tr("명", "people"), source: geoNote === "city" ? "wup_cities" : "ghsl_pop", group: tr("사람", "People"), lens: "density",
+      description: geoNote === "city" ? tr("2025년 도시권 인구 (UN WUP 2025).", "Metro area population, 2025 (UN WUP 2025).") : tr("2025년 거주 인구 (GHS-POP, 육각형 합).", "Resident population, 2025 (GHS-POP, summed over hexes).") }),
+    F("growth", tr("인구 증감", "Population change"), "signed", { unit: geoNote === "city" ? "2020→2025" : "2015→2025", source: geoNote === "city" ? "wup_cities" : "ghsl_pop", group: tr("사람", "People"), lens: "growth",
+      description: geoNote === "city" ? tr("2020→2025년 인구 변화 (UN WUP 2025 추계).", "Population change, 2020→2025 (UN WUP 2025 estimate).") : tr("2015→2025년 인구 변화 (GHS-POP).", "Population change, 2015→2025 (GHS-POP).") }),
+    F("density", tr("인구 밀도", "Population density"), "float", { unit: tr("명/km²", "people/km²"), group: tr("사람", "People"), lens: "density", description: tr("인구 ÷ 면적.", "Population ÷ area.") }),
+    F("gdp", "GDP (PPP)", "money", { unit: tr("PPP 달러", "PPP dollars"), source: "kummu_gdp", description: `${Y.gold?.description || "GDP"}` }),
+    F("gdp_pc", tr("1인당 GDP", "GDP per person"), "usd", { unit: tr("PPP 달러 / 명", "PPP dollars / person"), higher_is: "good", source: "kummu_gdp", lens: "gdp_pc", description: tr("GDP ÷ 인구.", "GDP ÷ population.") }),
+    F("y_food", tr("식량", "Food"), "money", { unit: tr("PPP 달러", "PPP dollars"), source: "dose", group: tr("산출량", "Yields"), description: Y.food?.description || "" }),
+    F("y_production", tr("생산", "Production"), "money", { unit: tr("PPP 달러", "PPP dollars"), source: "dose", group: tr("산출량", "Yields"), description: Y.production?.description || "" }),
+    F("y_science", tr("과학 (대학)", "Science (universities)"), "int", { unit: tr("곳", "places"), source: "wikidata", group: tr("산출량", "Yields"), description: Y.science?.description || "" }),
+    F("y_culture", tr("문화 (박물관)", "Culture (museums)"), "int", { unit: tr("곳", "places"), source: "wikidata", group: tr("산출량", "Yields"), description: Y.culture?.description || "" }),
+    F("science_pm", tr("대학 / 100만 명", "Universities per million"), "float", { unit: tr("곳", "places"), source: "wikidata", group: tr("지식·문화", "Knowledge and culture"), lens: "universities", description: tr("대학 수 ÷ 인구 × 100만.", "Universities ÷ population × 1 million.") }),
+    F("culture_pm", tr("박물관 / 100만 명", "Museums per million"), "float", { unit: tr("곳", "places"), source: "wikidata", group: tr("지식·문화", "Knowledge and culture"), lens: "museums", description: tr("박물관 수 ÷ 인구 × 100만.", "Museums ÷ population × 1 million.") }),
+    F("agri_share", tr("1차 산업 비중", "Agriculture share"), "pct", { unit: tr("GDP 중", "of GDP"), source: "dose", lens: "agri_share", description: tr("GDP 중 농림어업 비중 (성·도 값).", "Share of GDP from farming, forestry and fishing (province value).") }),
+    F("industry_share", tr("2차 산업 비중", "Industry share"), "pct", { unit: tr("GDP 중", "of GDP"), source: "dose", lens: "industry_share", description: tr("GDP 중 광공업·건설 비중 (성·도 값).", "Share of GDP from mining, manufacturing and construction (province value).") }),
   ];
 
   // --- provinces ------------------------------------------------------------------------------------------------
@@ -92,13 +94,13 @@ export function buildData(app) {
       energy_mw: s.energy ? s.energy.total : null,
     },
   }));
-  const landFields = LAND_KEYS.map((k) => F(`land_${k}`, LAND_LABEL[k], "pct", { unit: "땅 중 비율", source: "esa_cci_lc", group: "땅", description: `땅 중 ${LAND_LABEL[k]}의 비율 (ESA CCI 2020, 육각형 평균).`, lens: k === "forest" ? "forest" : k === "developed" ? "developed" : k === "crop" ? "farmland" : null }));
-  const energyField = F("energy_mw", "지도의 발전 설비", "mw", { unit: "MW", source: "wri_power", group: "에너지", description: "지도에 그린 발전소(유형별 기준 이상)의 설비용량 합. 전체 발전 설비용량이 아니다." });
+  const landFields = LAND_KEYS.map((k) => F(`land_${k}`, LAND_LABEL[k], "pct", { unit: tr("땅 중 비율", "of land"), source: "esa_cci_lc", group: tr("땅", "Land"), description: tr(`땅 중 ${LAND_LABEL[k]}의 비율 (ESA CCI 2020, 육각형 평균).`, `Share of the land that is ${LAND_LABEL[k].toLowerCase()} (ESA CCI 2020, averaged over hexes).`), lens: k === "forest" ? "forest" : k === "developed" ? "developed" : k === "crop" ? "farmland" : null }));
+  const energyField = F("energy_mw", tr("지도의 발전 설비", "Power capacity on the map"), "mw", { unit: "MW", source: "wri_power", group: tr("에너지", "Energy"), description: tr("지도에 그린 발전소(유형별 기준 이상)의 설비용량 합. 전체 발전 설비용량이 아니다.", "Total capacity of the power plants drawn on the map (above a cutoff for each type). Not the full national capacity.") });
   const states_ = makeLevel({
-    id: "states", label: "성·도", noun: "성·도",
+    id: "states", label: tr("성·도", "Provinces"), noun: tr("성·도", "province"),
     rows: stateRows,
-    fields: [F("name", "성·도", "text", { group: "이름" }), F("type", "종류", "text", { group: "이름" }), ...commonFields("state"),
-      F("land_km2", "면적", "km2", { unit: "km²", group: "땅", derived: true }), ...landFields, energyField],
+    fields: [F("name", tr("성·도", "Province"), "text", { group: tr("이름", "Name") }), F("type", tr("종류", "Type"), "text", { group: tr("이름", "Name") }), ...commonFields("state"),
+      F("land_km2", tr("면적", "Area"), "km2", { unit: "km²", group: tr("땅", "Land"), derived: true }), ...landFields, energyField],
     highlight: (rows) => ({ states: new Set(rows.map((r) => r.ref)) }),
     rowAtCell: (cell) => (owner[cell] >= 0 ? stateRows[owner[cell]] || null : null),
     focus: (row) => app.selectState(row.ref, { fly: true }),
@@ -115,11 +117,11 @@ export function buildData(app) {
   }));
   const metroByCity = new Map(metroRows.map((r) => [r.ref, r]));
   const metros = makeLevel({
-    id: "metros", label: "도시", noun: "도시",
+    id: "metros", label: tr("도시", "Cities"), noun: tr("도시", "city"),
     rows: metroRows,
-    fields: [F("name", "도시", "text", { group: "이름" }), F("states", "성·도", "text", { group: "이름" }), ...commonFields("city"),
-      F("area_km2", "도시 면적", "km2", { unit: "km²", source: "wup_cities", group: "땅", description: "UN WUP 2025 도시 면적." }),
-      F("built_km2", "건물이 덮은 땅", "km2", { unit: "km²", source: "wup_cities", group: "땅", description: "UN WUP 2025 건물 면적." }), energyField],
+    fields: [F("name", tr("도시", "City"), "text", { group: tr("이름", "Name") }), F("states", tr("성·도", "Provinces"), "text", { group: tr("이름", "Name") }), ...commonFields("city"),
+      F("area_km2", tr("도시 면적", "City area"), "km2", { unit: "km²", source: "wup_cities", group: tr("땅", "Land"), description: tr("UN WUP 2025 도시 면적.", "City area (UN WUP 2025).") }),
+      F("built_km2", tr("건물이 덮은 땅", "Built-up land"), "km2", { unit: "km²", source: "wup_cities", group: tr("땅", "Land"), description: tr("UN WUP 2025 건물 면적.", "Area covered by buildings (UN WUP 2025).") }), energyField],
     highlight: (rows, o = {}) => {
       const cells = new Set();
       for (const r of rows) for (const c of r.ref.footprint || [r.ref.cell]) cells.add(c);
@@ -165,7 +167,7 @@ function makeLevel(def) {
 }
 
 // --- fields from files that load on demand ------------------------------------------------------------------------
-const F4 = (key, label, format, o = {}) => ({ key, label, format, unit: o.unit || null, higher_is: o.higher_is || "neutral", source: o.source || "", description: o.description || "", lens: o.lens || null, group: o.group || "기타", derived: !!o.derived });
+const F4 = (key, label, format, o = {}) => ({ key, label, format, unit: o.unit || null, higher_is: o.higher_is || "neutral", source: o.source || "", description: o.description || "", lens: o.lens || null, group: o.group || tr("기타", "Other"), derived: !!o.derived });
 
 export async function extendData(data, names) {
   const app = data.app;
@@ -193,14 +195,14 @@ function extendMilitary(data, mil) {
     return m;
   };
   const byState = count("state"), byMetro = count("cbsa");
-  const f = F4("installations", "군사 기지", "int", { unit: "위키데이터 항목", source: "wikidata", group: "군사", description: "위키데이터에 실린 군사 기지 수. 완전한 목록이 아니다." });
+  const f = F4("installations", tr("군사 기지", "Military bases"), "int", { unit: tr("위키데이터 항목", "Wikidata entries"), source: "wikidata", group: tr("군사", "Military"), description: tr("위키데이터에 실린 군사 기지 수. 완전한 목록이 아니다.", "Number of military bases listed on Wikidata. Not a complete list.") });
   states.addFields([f]);
-  metros.addFields([f, F4("encampment", "주둔지", "text", { source: "wikidata", group: "군사", description: mil.rule || "" })]);
+  metros.addFields([f, F4("encampment", tr("주둔지", "Encampment"), "text", { source: "wikidata", group: tr("군사", "Military"), description: mil.rule || "" })]);
   for (const r of states.rows) r.v.installations = byState.get(r.key) || 0;
   for (const r of metros.rows) {
     const c = mil.cities?.[r.key];
     r.v.installations = byMetro.get(r.key) || 0;
-    r.v.encampment = c ? (c.tier === "fortress" ? "요새" : "주둔지") + (c.naval ? " (해군)" : "") : null;
+    r.v.encampment = c ? (c.tier === "fortress" ? tr("요새", "Fortress") : tr("주둔지", "Encampment")) + (c.naval ? tr(" (해군)", " (naval)") : "") : null;
   }
 }
 
@@ -208,9 +210,9 @@ function extendDistricts(data, d) {
   const { metros } = data.levels;
   const cat = new Map((d.catalog || []).map((c) => [c.id, c]));
   metros.addFields([
-    F4("city_type", "도시 유형", "text", { source: "natural_earth", group: "지구", description: `가장 점수가 높은 지구에서 온 배지. ${d.rule?.text || ""}` }),
-    F4("districts", "지구", "text", { source: "natural_earth", group: "지구", description: "규칙을 통과한 지구 (점수 순)." }),
-    F4("n_districts", "지구 수", "int", { group: "지구", description: "규칙을 통과한 지구의 수 (최대 5)." }),
+    F4("city_type", tr("도시 유형", "City type"), "text", { source: "natural_earth", group: tr("지구", "Districts"), description: tr(`가장 점수가 높은 지구에서 온 배지. ${d.rule?.text || ""}`, `Badge from the highest-scoring district. ${d.rule?.text || ""}`) }),
+    F4("districts", tr("지구", "Districts"), "text", { source: "natural_earth", group: tr("지구", "Districts"), description: tr("규칙을 통과한 지구 (점수 순).", "Districts that pass the rule (by score).") }),
+    F4("n_districts", tr("지구 수", "Number of districts"), "int", { group: tr("지구", "Districts"), description: tr("규칙을 통과한 지구의 수 (최대 5).", "Number of districts that pass the rule (up to 5).") }),
   ]);
   for (const r of metros.rows) {
     const c = d.cities?.[r.key];
@@ -224,9 +226,9 @@ function extendDisasters(data, dz) {
   const { states } = data.levels;
   const q = dz.quakes || {};
   states.addFields([
-    F4("quakes", "지진 (M5+)", "int", { unit: `${(q.years || []).join("–")}`, source: "usgs_quakes", group: "재해", higher_is: "bad", lens: "quakes", description: q.rule || "" }),
-    F4("quakes_m6", "지진 (M6+)", "int", { unit: "회", source: "usgs_quakes", group: "재해", higher_is: "bad", description: "규모 6 이상." }),
-    F4("quake_max", "최대 규모", "float", { unit: "규모", source: "usgs_quakes", group: "재해", higher_is: "bad", lens: "maxquake", description: "가장 강했던 지진의 규모." }),
+    F4("quakes", tr("지진 (M5+)", "Earthquakes (M5+)"), "int", { unit: `${(q.years || []).join("–")}`, source: "usgs_quakes", group: tr("재해", "Hazards"), higher_is: "bad", lens: "quakes", description: q.rule || "" }),
+    F4("quakes_m6", tr("지진 (M6+)", "Earthquakes (M6+)"), "int", { unit: tr("회", "quakes"), source: "usgs_quakes", group: tr("재해", "Hazards"), higher_is: "bad", description: tr("규모 6 이상.", "Magnitude 6 or higher.") }),
+    F4("quake_max", tr("최대 규모", "Largest magnitude"), "float", { unit: tr("규모", "magnitude"), source: "usgs_quakes", group: tr("재해", "Hazards"), higher_is: "bad", lens: "maxquake", description: tr("가장 강했던 지진의 규모.", "Magnitude of the strongest quake.") }),
   ]);
   for (const r of states.rows) {
     const s = q.states?.[r.key];

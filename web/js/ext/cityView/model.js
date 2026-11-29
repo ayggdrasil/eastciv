@@ -1,6 +1,8 @@
 // City View data model: everything the city screen and its map layer show, derived from cities.json,
 // nation.json, lenses.json, world.json and resources.json. Pure functions over app.data / app.w (no DOM).
 
+import { tr } from "../../i18n.js";
+
 // Industry → short label, district colour (the medallion behind its icon) and icon id (icons.js i-<key>).
 export const INDUSTRY = {
   agriculture: { short: "Agriculture", color: "#4f7a2a" },
@@ -24,18 +26,18 @@ export const INDUSTRY = {
   other: { short: "Other services", color: "#4b4b4b" },
   public_admin: { short: "Government", color: "#3a5a4a" },
   government: { short: "Government", color: "#3a5a4a" },
-  industry: { short: "광공업·건설", color: "#9a5a22" },
-  services: { short: "서비스업", color: "#2b4f8a" },
+  industry: { short: tr("광공업·건설", "Industry & construction"), color: "#9a5a22" },
+  services: { short: tr("서비스업", "Services"), color: "#2b4f8a" },
 };
-INDUSTRY.agriculture.short = "농림어업";
+INDUSTRY.agriculture.short = tr("농림어업", "Agriculture");
 export const industryIcon = (k) => `i-${k === "government" ? "public_admin" : k === "industry" ? "manufacturing" : k === "services" ? "finance" : k}`;
 
 // Land-use groups shown as a hex's "tile yield" (world.json pct keys → group). Cover ids give the map colour.
 export const LAND = [
-  { key: "built", label: "시가지", icon: "l-developed", cover: 9, keys: ["developed"] },
-  { key: "farm", label: "농경지", icon: "l-farmland", cover: 7, keys: ["crop", "pasture"] },
-  { key: "forest", label: "산림", icon: "l-forest", cover: 3, keys: ["forest"] },
-  { key: "open", label: "초원·황무지", icon: null, cover: 4, keys: ["grass", "shrub", "wetland"] },
+  { key: "built", label: tr("시가지", "Built-up"), icon: "l-developed", cover: 9, keys: ["developed"] },
+  { key: "farm", label: tr("농경지", "Farmland"), icon: "l-farmland", cover: 7, keys: ["crop", "pasture"] },
+  { key: "forest", label: tr("산림", "Forest"), icon: "l-forest", cover: 3, keys: ["forest"] },
+  { key: "open", label: tr("초원·황무지", "Grass & scrub"), icon: null, cover: 4, keys: ["grass", "shrub", "wetland"] },
 ];
 
 const sum = (o) => Object.values(o || {}).reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0);

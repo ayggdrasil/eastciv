@@ -7,6 +7,7 @@ import { createTable } from "../core/table.js";
 import { createScatter } from "../core/scatter.js";
 import { section, segmented, selectBox, sourcesHtml, frameBtn } from "../core/view.js";
 import { rowsHighlight, extendData } from "../core/data.js";
+import { tr } from "../../../i18n.js";
 
 const DEFAULT_COLS = {
   states: ["country", "population", "growth", "gdp_pc", "industry_share"],
@@ -18,12 +19,15 @@ const DEFAULT_XY = {
 };
 // Table headers: short enough for a ~60 px column (they wrap to two lines; &shy; marks where a long word may break).
 const SHORT = {
-  population: "인구", gdp_pc: "1인당 GDP", growth: "증감", density: "밀도", agri_share: "1차 비중", industry_share: "2차 비중",
-  y_food: "식량", y_production: "생산", y_science: "대학", y_culture: "박물관", science_pm: "대학/백만", culture_pm: "박물관/백만",
-  energy_mw: "발전 설비", land_km2: "면적", area_km2: "도시 면적", built_km2: "건물 면적", installations: "기지", encampment: "주둔지",
-  city_type: "도시 유형", n_districts: "지구 수", quakes: "지진", quakes_m6: "M6+", quake_max: "최대 규모",
+  population: tr("인구", "People"), gdp_pc: tr("1인당 GDP", "GDP per person"), growth: tr("증감", "Change"), density: tr("밀도", "Density"),
+  agri_share: tr("1차 비중", "Agri&shy;culture"), industry_share: tr("2차 비중", "Industry"),
+  y_food: tr("식량", "Food"), y_production: tr("생산", "Production"), y_science: tr("대학", "Univer&shy;sities"), y_culture: tr("박물관", "Museums"),
+  science_pm: tr("대학/백만", "Univ. / M"), culture_pm: tr("박물관/백만", "Museums / M"),
+  energy_mw: tr("발전 설비", "Mapped power"), land_km2: tr("면적", "Area"), area_km2: tr("도시 면적", "City area"), built_km2: tr("건물 면적", "Built-up"),
+  installations: tr("기지", "Bases"), encampment: tr("주둔지", "Encamp&shy;ment"),
+  city_type: tr("도시 유형", "City type"), n_districts: tr("지구 수", "Districts"), quakes: tr("지진", "Quakes"), quakes_m6: "M6+", quake_max: tr("최대 규모", "Max magnitude"),
 };
-const OPS = { num: [">", "≥", "<", "≤", "="], text: ["=", "포함", "≠"] };
+const OPS = { num: [">", "≥", "<", "≤", "="], text: ["=", tr("포함", "contains"), "≠"] };
 
 // Remember the explorer's setup per viewer (a convenience; the page works without it).
 const STORE = "eastciv.explorer.v1";
@@ -49,12 +53,12 @@ export async function mount(ctx) {
   const L = () => data.levels[st.level];
 
   // --- controls -------------------------------------------------------------------------------------------------
-  const top = section(el, { title: "데이터 탐색", note: "무엇을 비교할지 고르고, 거르고, 표를 정렬하고, 아무 두 열이나 그려 보세요. 행이나 점에 올리면 지도에서 보이고, 차트를 끌면 무리를 고릅니다." });
+  const top = section(el, { title: tr("데이터 탐색", "Explore the data"), note: tr("무엇을 비교할지 고르고, 거르고, 표를 정렬하고, 아무 두 열이나 그려 보세요. 행이나 점에 올리면 지도에서 보이고, 차트를 끌면 무리를 고릅니다.", "Choose what to compare, filter it, sort the table, and plot any two columns. Hover a row or a point to see it on the map; drag across the chart to select a group.") });
   const lvRow = document.createElement("div");
   lvRow.className = "adv-row";
   top.appendChild(lvRow);
   segmented(lvRow, {
-    label: "단위", value: st.level,
+    label: tr("단위", "Level"), value: st.level,
     options: avail.map((k) => ({ value: k, label: data.levels[k].label })),
     onChange: (v) => { st.level = v; st.filters = st.filters.filter((f) => L().field(f.key)); st.sel = null; persist(); rebuild(); },
   });
@@ -73,7 +77,7 @@ export async function mount(ctx) {
   top.appendChild(summary);
 
   // --- table ----------------------------------------------------------------------------------------------------
-  const tBody = section(el, { title: "표" });
+  const tBody = section(el, { title: tr("표", "Table") });
   const selRow = document.createElement("div");
   selRow.className = "adv-row";
   tBody.appendChild(selRow);
@@ -82,7 +86,7 @@ export async function mount(ctx) {
   let table = null;
 
   // --- chart ----------------------------------------------------------------------------------------------------
-  const cBody = section(el, { title: "차트" });
+  const cBody = section(el, { title: tr("차트", "Chart") });
   const axes = document.createElement("div");
   axes.className = "adv-axes";
   cBody.appendChild(axes);
@@ -108,7 +112,7 @@ export async function mount(ctx) {
   // --- logic ----------------------------------------------------------------------------------------------------
   const fieldOpts = (withNone = false, numeric = true) => {
     const fs = L().fields.filter((f) => (numeric ? f.format !== "text" : f.key !== "name"));
-    return [...(withNone ? [{ value: "", label: "없음" }] : []), ...fs.map((f) => ({ value: f.key, label: f.label, group: f.group }))];
+    return [...(withNone ? [{ value: "", label: tr("없음", "None") }] : []), ...fs.map((f) => ({ value: f.key, label: f.label, group: f.group }))];
   };
   const numeric = (f) => f && f.format !== "text";
   const val = (r, k) => r.v[k] ?? null;
@@ -146,7 +150,7 @@ export async function mount(ctx) {
       if (!groups.has(f.group)) groups.set(f.group, []);
       groups.get(f.group).push(f);
     }
-    colsBox.innerHTML = `<summary class="adv-mini">열 (${on.size})</summary><div class="adv-cols-pop">${[...groups].map(([g, list]) => `<fieldset><legend>${esc(g)}</legend>${list.map((f) => `<label title="${esc(f.description)}"><input type="checkbox" value="${esc(f.key)}"${on.has(f.key) ? " checked" : ""}> ${esc(f.label)}</label>`).join("")}</fieldset>`).join("")}</div>`;
+    colsBox.innerHTML = `<summary class="adv-mini">${tr("열", "Columns")} (${on.size})</summary><div class="adv-cols-pop">${[...groups].map(([g, list]) => `<fieldset><legend>${esc(g)}</legend>${list.map((f) => `<label title="${esc(f.description)}"><input type="checkbox" value="${esc(f.key)}"${on.has(f.key) ? " checked" : ""}> ${esc(f.label)}</label>`).join("")}</fieldset>`).join("")}</div>`;
   }
   colsBox.addEventListener("change", (e) => {
     const k = e.target.value;
@@ -161,21 +165,21 @@ export async function mount(ctx) {
   function renderFilterBuilder() {
     fRow.innerHTML = "";
     const fs = L().fields;
-    const fsel = selectBox(fRow, { label: "거르기", value: fs.find((f) => f.key === "population")?.key || fs[0].key, options: fs.map((f) => ({ value: f.key, label: f.label, group: f.group })) });
+    const fsel = selectBox(fRow, { label: tr("거르기", "Filter"), value: fs.find((f) => f.key === "population")?.key || fs[0].key, options: fs.map((f) => ({ value: f.key, label: f.label, group: f.group })) });
     const ops = document.createElement("select");
-    ops.setAttribute("aria-label", "비교");
+    ops.setAttribute("aria-label", tr("비교", "Comparison"));
     const valIn = document.createElement("input");
     valIn.type = "text";
     valIn.placeholder = "e.g. 1M, 25%, TX";
-    valIn.setAttribute("aria-label", "값");
+    valIn.setAttribute("aria-label", tr("값", "Value"));
     const add = document.createElement("button");
     add.type = "button";
     add.className = "adv-mini";
-    add.textContent = "추가";
+    add.textContent = tr("추가", "Add");
     const syncOps = () => {
       const f = L().field(fsel.value);
       ops.innerHTML = (numeric(f) ? OPS.num : OPS.text).map((o) => `<option>${esc(o)}</option>`).join("");
-      valIn.placeholder = numeric(f) ? (f.format === "pct" || f.format === "signed" ? "예: 25%" : f.format === "usd" || f.format === "money" ? "예: 20K" : "예: 1M") : "예: 한국";
+      valIn.placeholder = numeric(f) ? (f.format === "pct" || f.format === "signed" ? tr("예: 25%", "e.g. 25%") : f.format === "usd" || f.format === "money" ? tr("예: 20K", "e.g. 20K") : tr("예: 1M", "e.g. 1M")) : tr("예: 한국", "e.g. Japan");
     };
     fsel.select.addEventListener("change", syncOps);
     syncOps();
@@ -183,7 +187,7 @@ export async function mount(ctx) {
       const f = L().field(fsel.value);
       if (!f || !valIn.value.trim()) return;
       const v = numeric(f) ? parseNum(valIn.value, f.format) : valIn.value.trim();
-      if (v == null) { valIn.setCustomValidity("숫자가 아닙니다"); valIn.reportValidity(); return; }
+      if (v == null) { valIn.setCustomValidity(tr("숫자가 아닙니다", "Not a number")); valIn.reportValidity(); return; }
       valIn.setCustomValidity("");
       st.filters.push({ key: f.key, op: ops.value, value: v });
       valIn.value = "";
@@ -195,7 +199,7 @@ export async function mount(ctx) {
     // quick presets
     const presets = document.createElement("span");
     presets.className = "adv-presets";
-    const P = st.level === "counties" ? [["population", "≥", 1e5, "100K+ people"]] : [["population", "≥", 1e6, "인구 100만+"], ["population", "≥", 5e6, "500만+"]];
+    const P = st.level === "counties" ? [["population", "≥", 1e5, "100K+ people"]] : [["population", "≥", 1e6, tr("인구 100만+", "1M+ people")], ["population", "≥", 5e6, tr("500만+", "5M+")]];
     presets.innerHTML = P.map((p, i) => `<button type="button" class="adv-mini" data-preset="${i}">${esc(p[3])}</button>`).join("");
     presets.addEventListener("click", (e) => {
       const i = e.target.closest("[data-preset]")?.dataset.preset;
@@ -212,8 +216,8 @@ export async function mount(ctx) {
     chipsRow.innerHTML = st.filters.map((f, i) => {
       const fd = L().field(f.key);
       const txt = `${fd?.label || f.key} ${f.op} ${numeric(fd) ? fmtShort(fd.format, f.value) : f.value}`;
-      return `<span class="adv-fchip">${esc(txt)}<button type="button" data-rm="${i}" aria-label="거르기 지우기 ${esc(txt)}">✕</button></span>`;
-    }).join("") + (st.filters.length > 1 ? `<button type="button" class="adv-mini" data-rm="all">모두 지우기</button>` : "") + (st.filters.length && filterHighlight() ? frameBtn() : "");
+      return `<span class="adv-fchip">${esc(txt)}<button type="button" data-rm="${i}" aria-label="${tr("거르기 지우기", "Remove filter")} ${esc(txt)}">✕</button></span>`;
+    }).join("") + (st.filters.length > 1 ? `<button type="button" class="adv-mini" data-rm="all">${tr("모두 지우기", "Clear all")}</button>` : "") + (st.filters.length && filterHighlight() ? frameBtn() : "");
   }
   chipsRow.addEventListener("click", (e) => {
     const i = e.target.closest("[data-rm]")?.dataset.rm;
@@ -229,10 +233,10 @@ export async function mount(ctx) {
     const sortKey = keys.includes("population") ? "population" : keys[0] || "name";
     const maxOf = (k) => { const e = extent(lv.rows.map((r) => val(r, k))); return e ? Math.max(Math.abs(e[0]), Math.abs(e[1])) : 1; };
     const cols = [
-      { key: "name", label: lv.field("name")?.label || "이름", align: "l", width: "minmax(92px,1.7fr)", value: (r) => r.name, html: (r) => `${esc(r.name)}${st.level !== "states" && r.sub ? ` <span class="sub">${esc(r.sub)}</span>` : ""}` },
+      { key: "name", label: lv.field("name")?.label || tr("이름", "Name"), align: "l", width: "minmax(92px,1.7fr)", value: (r) => r.name, html: (r) => `${esc(r.name)}${st.level !== "states" && r.sub ? ` <span class="sub">${esc(r.sub)}</span>` : ""}` },
       ...keys.map((k) => {
         const f = lv.field(k);
-        const title = `${f.label}${f.unit ? ` (${f.unit})` : ""}. 누르면 정렬.`;
+        const title = `${f.label}${f.unit ? ` (${f.unit})` : ""}. ${tr("누르면 정렬.", "Click to sort.")}`;
         const short = SHORT[k] || (k.startsWith("y_") ? esc(f.label.replace(/ workers$/, "")) : null);
         // The name column already carries the state as a suffix, so a state column goes first when space is short.
         const isState = k === "state" || k === "states";
@@ -244,7 +248,7 @@ export async function mount(ctx) {
     if (!table) {
       table = createTable(tableHost, {
         caption: `${lv.label} table`, columns: cols, rows: [], sort: { key: sortKey, dir: "desc" }, rank: true, maxHeight: 360,
-        search: `${lv.label} 검색`,
+        search: tr(`${lv.label} 검색`, `Search ${lv.label.toLowerCase()}`),
         onHover: (r) => { link.hover(r ? rowsHighlight(L(), [r]) : null); scatter.setHot(r ? r.key : null); },
         onClick: (r) => L().focus(r),
       });
@@ -266,8 +270,8 @@ export async function mount(ctx) {
     });
     mk("x", "X", false);
     mk("y", "Y", false);
-    mk("s", "크기", true);
-    mk("c", "색", true);
+    mk("s", tr("크기", "Size"), true);
+    mk("c", tr("색", "Color"), true);
     const logs = document.createElement("span");
     logs.className = "adv-logs";
     logs.innerHTML = `<label class="adv-check"><input type="checkbox" data-log="x"> log X</label><label class="adv-check"><input type="checkbox" data-log="y"> log Y</label>`;
@@ -311,7 +315,7 @@ export async function mount(ctx) {
         const m = new Map(cats.map((c, i) => [c, pal[i]]));
         color = (c) => m.get(c) || "#8b8070";
         const more = new Set(rows.map((r) => val(r, fc.key))).size > cats.length;
-        legendEl.innerHTML = swatchLegend([...cats.map((c) => ({ label: c ?? "–", color: m.get(c) })), ...(more ? [{ label: "기타", color: "#8b8070" }] : [])], fc.label);
+        legendEl.innerHTML = swatchLegend([...cats.map((c) => ({ label: c ?? "–", color: m.get(c) })), ...(more ? [{ label: tr("기타", "Others"), color: "#8b8070" }] : [])], fc.label);
       }
     }
     const big = [...rows].sort((a, b) => (val(b, "population") || 0) - (val(a, "population") || 0)).slice(0, st.level === "states" ? 10 : 6).map((r) => r.key);
@@ -337,17 +341,17 @@ export async function mount(ctx) {
       b.className = "adv-lensbtn";
       const on = app.state.lens?.id === lens.id;
       b.setAttribute("aria-pressed", String(on));
-      b.textContent = on ? `${lens.name} 렌즈 보는 중` : `${f.label}을(를) 지도 렌즈로`;
+      b.textContent = on ? tr(`${lens.name} 렌즈 보는 중`, `Showing ${lens.name} lens`) : tr(`${f.label}을(를) 지도 렌즈로`, `Show ${f.label} as the map lens`);
       b.addEventListener("click", () => { app.setLens(app.state.lens?.id === lens.id ? null : lens.id); drawScatter(); });
       lensRow.appendChild(b);
     }
-    if (!lensFields.length) lensRow.innerHTML = `<span class="adv-note">이 열들에는 지도 렌즈가 없습니다: 올리거나 끌어서 지도에서 보세요.</span>`;
+    if (!lensFields.length) lensRow.innerHTML = `<span class="adv-note">${tr("이 열들에는 지도 렌즈가 없습니다: 올리거나 끌어서 지도에서 보세요.", "These columns have no map lens: hover or drag to see them on the map.")}</span>`;
     fieldInfo.innerHTML = [fx, fy, fs, fc].filter((f, i, a) => f && a.indexOf(f) === i).map((f) => `<p><b>${esc(f.label)}</b>${f.unit ? ` <span class="sub">${esc(f.unit)}</span>` : ""}: ${esc(f.description || "")}</p>`).join("");
     const srcIds = [fx, fy, fs, fc].filter(Boolean).map((f) => f.source).filter(Boolean);
     srcEl.innerHTML = sourcesHtml(data, [...srcIds, st.level === "metros" ? "wup_cities" : "ghsl_pop"], [
-      "성·도 인구는 GHSL 격자, 도시 인구는 UN WUP 2025다. GDP는 PPP(Kummu 외), 도시 GDP는 추정치다.",
-      "산업 비중은 성·도 값이라 같은 성·도의 도시는 같은 값을 갖는다.",
-      "대학·박물관·기지 수는 위키데이터의 충실도를 함께 반영한다.",
+      tr("성·도 인구는 GHSL 격자, 도시 인구는 UN WUP 2025다. GDP는 PPP(Kummu 외), 도시 GDP는 추정치다.", "Province population comes from the GHSL grid, city population from UN WUP 2025. GDP is PPP (Kummu et al.); city GDP is an estimate."),
+      tr("산업 비중은 성·도 값이라 같은 성·도의 도시는 같은 값을 갖는다.", "Industry shares are province values, so cities in the same province share the same value."),
+      tr("대학·박물관·기지 수는 위키데이터의 충실도를 함께 반영한다.", "Counts of universities, museums and bases also reflect how complete Wikidata is."),
     ]);
   }
 
@@ -356,8 +360,8 @@ export async function mount(ctx) {
     const sel = st.sel ? lv.rows.filter((r) => st.sel.has(r.key)) : [];
     link.base(sel.length ? rowsHighlight(lv, sel, { dim: true }) : filterHighlight(), { frame: sel.length > 1 || (!sel.length && st.filters.length > 0) });
     table?.setSelected(st.sel);
-    selRow.innerHTML = st.sel ? `<span class="adv-fchip">차트에서 ${int(st.sel.size)}개 선택<button type="button" data-clear-sel aria-label="선택 지우기">✕</button></span>${frameBtn()}
-      <label class="adv-check"><input type="checkbox" data-only${st.onlySel ? " checked" : ""}> 선택만 보기</label>` : `<span class="adv-note">팁: 아래 차트를 끌어서 무리를 고르세요.</span>`;
+    selRow.innerHTML = st.sel ? `<span class="adv-fchip">${tr(`차트에서 ${int(st.sel.size)}개 선택`, `${int(st.sel.size)} selected on the chart`)}<button type="button" data-clear-sel aria-label="${tr("선택 지우기", "Clear the selection")}">✕</button></span>${frameBtn()}
+      <label class="adv-check"><input type="checkbox" data-only${st.onlySel ? " checked" : ""}> ${tr("선택만 보기", "Show selection only")}</label>` : `<span class="adv-note">${tr("팁: 아래 차트를 끌어서 무리를 고르세요.", "Tip: drag across the chart below to select a group.")}</span>`;
     refreshRows();
     updateSummary();
   }

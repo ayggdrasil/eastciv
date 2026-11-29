@@ -17,6 +17,7 @@ import { createBannerFocus } from "./bannerFocus.js";
 import { render, goToSection } from "./screen.js";
 import { icon } from "../../ui/icon.js";
 import { esc } from "../../format.js";
+import { tr } from "../../i18n.js";
 
 const MODE = "city";
 const CSS_HREF = new URL("../../../css/cityview.css", import.meta.url).href;
@@ -56,8 +57,8 @@ export async function install(app) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "cv-open";
-    b.innerHTML = `<span class="cv-open-ic" aria-hidden="true">${icon("layers", "▦", { size: 15 })}</span><span>도시 화면 열기</span><span class="cv-open-go" aria-hidden="true">›</span>`;
-    b.title = `${city.name} 도시 화면: 지도 위의 도시권, 시민, 지구, 경제, 자원, 비슷한 도시`;
+    b.innerHTML = `<span class="cv-open-ic" aria-hidden="true">${icon("layers", "▦", { size: 15 })}</span><span>${tr("도시 화면 열기", "Open city screen")}</span><span class="cv-open-go" aria-hidden="true">›</span>`;
+    b.title = tr(`${city.name} 도시 화면: 지도 위의 도시권, 시민, 지구, 경제, 자원, 비슷한 도시`, `${city.name} city screen: the metro area on the map, citizens, districts, economy, resources, similar cities`);
     b.onclick = () => openCityView(city);
     head.appendChild(b);
     addDistrictsLink(panel, city);
@@ -66,11 +67,11 @@ export async function install(app) {
   // The quick panel's industry list (ACS C24030: where residents work) is not the City View's Districts (BLS QCEW:
   // industries concentrated in the metro's own jobs). A line under it says so and opens the Districts tab.
   function addDistrictsLink(panel, city) {
-    const sec = [...panel.querySelectorAll(".cp-section")].find((s) => /산업 구조/.test(s.querySelector("h3")?.textContent || ""));
+    const sec = [...panel.querySelectorAll(".cp-section")].find((s) => /산업 구조|Industry/i.test(s.querySelector("h3")?.textContent || ""));
     if (!sec || sec.querySelector(".cv-plink")) return;
     const p = document.createElement("p");
     p.className = "cv-plink";
-    p.innerHTML = `이 산업 구조는 성·도 단위의 비중입니다. 도시의 특화 지구는 도시 화면에 있습니다. <button type="button">지구 ›</button>`;
+    p.innerHTML = tr(`이 산업 구조는 성·도 단위의 비중입니다. 도시의 특화 지구는 도시 화면에 있습니다. <button type="button">지구 ›</button>`, `This industry mix is the share for the whole province. The city's own specialised districts are in the city screen. <button type="button">Districts ›</button>`);
     p.querySelector("button").onclick = () => openCityView(city, { section: "districts" });
     sec.appendChild(p);
   }
@@ -210,15 +211,15 @@ export async function install(app) {
     }
     const col = `rgb(${m.stateRGB.map((v) => v | 0).join(",")})`;
     const n = m.footprint.length;
-    cv.legend.setAttribute("aria-label", `지도 위의 ${m.city.name} 도시권`);
+    cv.legend.setAttribute("aria-label", tr(`지도 위의 ${m.city.name} 도시권`, `${m.city.name} metro area on the map`));
     cv.legend.innerHTML = `
-      <div class="cv-ml-t"><i class="cv-ml-sw" style="--sc:${col}"></i><b title="${esc(m.city.full || m.city.name)}">${esc(m.city.name)}</b><span class="cv-ml-k">· 육각형 ${n}개</span><button type="button" class="cv-ml-i" aria-controls="cv-ml-body" title="범례">i</button></div>
-      <div class="cv-ml-sch">${icon("layers", "▦", { size: 11 })}지구의 위치는 그림일 뿐입니다</div>
+      <div class="cv-ml-t"><i class="cv-ml-sw" style="--sc:${col}"></i><b title="${esc(m.city.full || m.city.name)}">${esc(m.city.name)}</b><span class="cv-ml-k">${tr(`· 육각형 ${n}개`, `· ${n} ${n === 1 ? "hex" : "hexes"}`)}</span><button type="button" class="cv-ml-i" aria-controls="cv-ml-body" title="${tr("범례", "Legend")}">i</button></div>
+      <div class="cv-ml-sch">${icon("layers", "▦", { size: 11 })}${tr("지구의 위치는 그림일 뿐입니다", "District positions are illustrative only")}</div>
       <div class="cv-ml-body" id="cv-ml-body">
-        <div class="cv-ml-r"><span class="cv-ml-pill">${icon("pop", "👥", { size: 11 })}≈</span>육각형의 주민 수 <small>(GHS-POP)</small></div>
-        <div class="cv-ml-r"><span class="cv-ml-pill">${icon("l-developed", "▦", { size: 11 })}%</span>주된 토지 이용</div>
-        <div class="cv-ml-r"><span class="cv-ml-hex" aria-hidden="true"></span>지구: 지도 자료로 정한 특화 <small>(규칙은 지구 탭)</small></div>
-        <p class="cv-ml-n">지구는 실제 자료(항구, 공항, 대학, 박물관, 발전소, 세계유산, 기지, 산업 비중)로 정하지만, 지도 위 위치는 그림일 뿐 실제 위치가 아닙니다.</p>
+        <div class="cv-ml-r"><span class="cv-ml-pill">${icon("pop", "👥", { size: 11 })}≈</span>${tr("육각형의 주민 수", "Residents in the hex")} <small>(GHS-POP)</small></div>
+        <div class="cv-ml-r"><span class="cv-ml-pill">${icon("l-developed", "▦", { size: 11 })}%</span>${tr("주된 토지 이용", "Main land use")}</div>
+        <div class="cv-ml-r"><span class="cv-ml-hex" aria-hidden="true"></span>${tr("지구: 지도 자료로 정한 특화", "District: a specialisation set from map data")} <small>${tr("(규칙은 지구 탭)", "(rules in the Districts tab)")}</small></div>
+        <p class="cv-ml-n">${tr("지구는 실제 자료(항구, 공항, 대학, 박물관, 발전소, 세계유산, 기지, 산업 비중)로 정하지만, 지도 위 위치는 그림일 뿐 실제 위치가 아닙니다.", "Districts are decided from real data (ports, airports, universities, museums, power plants, World Heritage sites, bases, industry shares), but their positions on the map are only illustrative, not real locations.")}</p>
       </div>`;
     setLegendOpen(legendOpen ?? false);
   }
@@ -228,7 +229,7 @@ export async function install(app) {
     const b = cv.legend.querySelector(".cv-ml-i");
     if (b) {
       b.setAttribute("aria-expanded", open ? "true" : "false");
-      b.setAttribute("aria-label", open ? "범례 숨기기" : "범례 보기");
+      b.setAttribute("aria-label", open ? tr("범례 숨기기", "Hide legend") : tr("범례 보기", "Show legend"));
     }
   }
 
@@ -288,13 +289,13 @@ export async function install(app) {
     const tip = document.getElementById("tooltip");
     if (!tip) return;
     for (const s of tip.querySelectorAll("span.muted")) {
-      if (s.textContent !== "누르면 도시가 열립니다") continue;
+      if (!/누르면 도시가 열립니다|open the city/i.test(s.textContent)) continue; // the tooltip's line, in either language
       if (hoverCity === cv.city) {
         const br = s.previousSibling;
         if (br && br.nodeName === "BR") br.remove();
         s.remove();
       } else {
-        s.textContent = "누르면 그 도시 화면으로 바뀝니다";
+        s.textContent = tr("누르면 그 도시 화면으로 바뀝니다", "Click to switch to that city");
       }
     }
   });

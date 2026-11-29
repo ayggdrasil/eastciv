@@ -12,6 +12,7 @@
 //   height = 300, ariaLabel
 //   onHover(point|null), onClick(point), onBrush(Set<key>|null)
 import { esc, fin, clamp, scale, ticks, logTicks, pad, extent, sizeCanvas, onWidth } from "./util.js";
+import { tr } from "../../../i18n.js";
 
 const M = { l: 52, r: 12, t: 10, b: 38 };
 
@@ -55,7 +56,7 @@ export function createScatter(host, opts) {
       r: o.size ? rmin + (rmax - rmin) * Math.sqrt(clamp((fin(p.s) ? p.s : 0) / smax, 0, 1)) : o.radius || 3,
     })).sort((a, b) => b.r - a.r);
     root._count = valid.length;
-    cv.setAttribute("aria-label", o.ariaLabel || `점 ${valid.length}개의 산점도: ${o.x?.label || "x"} 대 ${o.y?.label || "y"}`);
+    cv.setAttribute("aria-label", o.ariaLabel || tr(`점 ${valid.length}개의 산점도: ${o.x?.label || "x"} 대 ${o.y?.label || "y"}`, `Scatter plot of ${valid.length} points: ${o.x?.label || "x"} vs ${o.y?.label || "y"}`));
     hint.textContent = o.brush === false ? "" : `${valid.length.toLocaleString("en-US")} points · drag to select`;
     draw();
   }

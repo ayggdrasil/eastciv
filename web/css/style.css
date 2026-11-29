@@ -84,6 +84,8 @@ svg.icon { display: inline-block; flex: none; }
 .turn { font-family: var(--serif); color: var(--ink-dim); font-size: 13px; white-space: nowrap; flex: none; }
 .turn b { color: var(--gold-bright); }
 .tb-buttons { display: flex; gap: 6px; flex: none; }
+/* The language switch keeps its one word on narrow screens, where the other buttons drop to icons. */
+#btn-lang .lbl { display: inline; }
 .btn {
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none;
   background: linear-gradient(180deg, #3a5068, #223244); border: 1px solid var(--gold); border-radius: 4px;
