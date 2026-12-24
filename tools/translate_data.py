@@ -85,6 +85,7 @@ class Translator:
         for c in cities:
             if c.get("name") and c.get("name_en"):
                 city_en.setdefault(c["name"], c["name_en"])
+        towns = {(c.get("name"), c.get("country")) for c in cities}
         states = d.get("states") or d.get("world", {}).get("states", [])
 
         names: dict[str, str] = {}
@@ -113,6 +114,11 @@ class Translator:
                 en = country_en.get(st.get("country"), en)
             if not en:
                 continue
+            # A province named like its own city in Korean shares one string with it: "Kano" and "Madrid" suit both,
+            # "Kano State" and "Community of Madrid" do not suit the city.
+            town = city_en.get(ko_name) if (ko_name, st.get("country")) in towns else None
+            if town and ko_name not in fix and town in en:
+                en = town
             if ko_name:
                 full[ko_name] = (en, st)
             if ko_abbr:

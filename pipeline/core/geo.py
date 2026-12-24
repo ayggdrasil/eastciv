@@ -148,6 +148,11 @@ class MapProjection:
     def to_dict(self) -> dict:
         return {"min_x": self.min_x, "max_y": self.max_y, "margin": self.margin}
 
+    def web_dict(self) -> dict:
+        """What the browser needs to turn map km back into lon/lat (web/js/ext/play/geo.js)."""
+        base = {"kind": "equal_earth", **EQUAL_EARTH} if EQUAL_EARTH else {"kind": "albers", **ALBERS}
+        return {**base, "x0": round(self.min_x - self.margin, 4), "y0": round(self.max_y + self.margin, 4)}
+
 
 def ring_contains(ring: list[tuple[float, float]], x: float, y: float) -> bool:
     inside = False

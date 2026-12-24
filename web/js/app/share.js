@@ -29,7 +29,7 @@ const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 const SANS = '-apple-system, "Segoe UI", system-ui, sans-serif';
 const CREDIT = tr("데이터: UN WUP, GHSL, Kummu 외, 세계은행, ESA CCI, NOAA ETOPO, USGS, WRI, 위키데이터, Natural Earth", "Data: UN WUP, GHSL, Kummu et al., World Bank, ESA CCI, NOAA ETOPO, USGS, WRI, Wikidata, Natural Earth");
 
-async function copyText(text) {
+export async function copyText(text) {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);

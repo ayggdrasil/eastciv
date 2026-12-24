@@ -552,7 +552,7 @@ def build() -> None:
         "region": {"id": ID, "name": NAME, "en": EN, "short": SHORT, "group": GROUP, "hex_km": HEX_RADIUS_KM,
                    "projection": (f"Equal Earth, {EQUAL_EARTH['lon0']:g}°E" if EQUAL_EARTH else
                                   f"Albers equal-area conic, {ALBERS['lon0']:g}°E, parallels {_lat(ALBERS['lat1'])}/{_lat(ALBERS['lat2'])}"),
-                   "projection_ko": PROJECTION_KO, "notes": PEDIA, "foreign": FOREIGN_NOTE},
+                   "projection_ko": PROJECTION_KO, "proj": proj.web_dict(), "notes": PEDIA, "foreign": FOREIGN_NOTE},
     }
     write_web("world.json", world)
     from ..core.paths import INTERIM

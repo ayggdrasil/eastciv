@@ -7,7 +7,9 @@ its pages `<id>.html` (English) and `<id>.ko.html` (Korean) with `<html data-reg
 builder) is `{"version": 1, "region", "strings": {korean: english}, "files": {file: {"@<top-level key>": {korean: english}}}}`,
 and English pages replace every Korean string, values and object keys alike, as each file loads, so the same Korean string must
 mean the same English everywhere (`files` holds the few exceptions) and province names and short names stay unique in English. `world.json` and `nation.json` carry a `region` object (`id`, `name`, `short`, `group`, `hex_km`, `projection_ko`,
-`notes`, `foreign`) that the UI uses for every region-specific sentence. Change a contract here first, then on
+`notes`, `foreign`) that the UI uses for every region-specific sentence. `world.json`'s also has `proj`, which turns map km back
+into lon/lat (`web/js/ext/play/geo.js`): `{kind: "albers", lat1, lat2, lat0, lon0, x0, y0}` or `{kind: "equal_earth", lon0, x0, y0}`,
+where projected x = map x + `x0` and projected y = `y0` − map y. Change a contract here first, then on
 both sides. All coordinates are **map km**: Albers equal-area (Equal Earth on the world map), origin top-left, y **down** (see `pipeline/core/geo.py`).
 Per-cell arrays have length `grid.cols * grid.rows`, with index `row * cols + col` (pointy-top, odd-r layout, see
 `pipeline/core/hexgrid.py` ⇄ `web/js/hex.js`). `null` always means "no data". Never write `0` as a stand-in for "unknown".
@@ -822,6 +824,10 @@ hash), e.g. an advisor's "show roads, rail and forts" button; false if no toggle
   of the flight starting); after a pan or wheel zoom it catches up 350 ms after the camera settles; `app.setMode`
   writes it on the next task. Lens, selection and mode changes push a history entry (Back undoes them); camera moves
   replace the current one. `app.hash.flush()` writes immediately (Share calls it before copying).
+
+**Games** (`ext/play`, mode `play`, hash key `play` = `menu`, `daily`, `pin`, `mystery` or `duel`). While the mode is on,
+`state.namesOff` is true: main.js draws no banners, state names or static layers and shows no tooltips, so nothing on the map
+says what a place is. The mode restores the lens and the Resources switch when it ends.
 
 **Optional state and debug handles** (not data contracts; don't rely on them from other extensions without asking):
 * `state.cityBadges`: an optional `Map<city id, {label, color: "#rrggbb"}>` that `render/banners.js` reads to draw a

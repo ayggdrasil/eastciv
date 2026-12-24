@@ -12,6 +12,20 @@ Andrej Karpathy의 [usaciv](https://karpathy.ai/usaciv)(미국판, MIT 라이선
 English; the **한국어** button at the top right switches to Korean (every map has `<id>.html` in English and `<id>.ko.html` in Korean).
 Run it with `uv run python -m pipeline serve`. The rest of this README is in Korean.
 
+## 게임
+
+오른쪽 위 **게임 / Play** 단추(또는 `P` 키)로 엽니다. 지도에서 이름이 모두 사라지고, 문제와 숫자는 그 지도의 실제 데이터에서 나옵니다.
+일곱 지도 모두에서 두 언어로 됩니다.
+
+- **오늘의 도전.** 다섯 문제. 날짜로 정해지므로 같은 지도에서는 누구에게나 같은 문제입니다. 하루에 처음 푼 점수가 기록으로 남고,
+  결과를 `📍🟩 ⚔️🟨 …` 한 줄로 복사해 견줄 수 있습니다.
+- **어디일까?** 도시나 나라(나라가 적은 지도에서는 성·도)를 지도에서 찍습니다. 점수는 지구 위의 실제 거리로 매깁니다.
+- **수수께끼 도시.** 인구 순위, 지형, 위도, 1인당 GDP, 가까운 세계유산이 하나씩 나옵니다. 단서를 적게 볼수록 점수가 높습니다.
+- **맞대결.** 두 도시 가운데 더 크거나, 부유하거나, 빽빽하거나, 북쪽에 있는 쪽을 고릅니다. 한 번 틀리면 끝나는 연승 게임입니다.
+
+점수가 쌓이면 계급이 오르고, 정확히 찾은 곳은 지도에 깃발로 남습니다. 기록은 이 브라우저(`localStorage`)에만 저장됩니다.
+규칙은 `web/js/ext/play/questions.js`에 있고, `node --test tests/play.test.mjs`가 일곱 지도의 실제 데이터로 검사합니다.
+
 ## 언어
 
 화면은 영어가 기본이고 한국어도 그대로 있습니다. 오른쪽 위 **한국어 / English** 버튼으로 바꾸면 보던 화면(렌즈, 선택, 시점)을
@@ -169,6 +183,7 @@ pipeline/
   check.py    web/data/<지역> 검사
 web/          정적 사이트 (ES 모듈 + Canvas 2D, 프레임워크·빌드 없음). usaciv의 화면 코드를 이 데이터에 맞게 고쳤다.
   js/region.js  지도 목록과 지역 선택, 언어 전환
+  js/ext/play/  게임: 규칙(questions.js), 실제 거리(geo.js), 기록(store.js), 지도 위 연출(fx.js), 소리(sound.js)
   js/i18n.js    페이지 언어, tr(한국어, 영어), 데이터 번역표 적용
   data/<지역>/  지역마다의 화면 데이터
   us/           Andrej Karpathy의 원작 usaciv (MIT, us/LICENSE.txt)

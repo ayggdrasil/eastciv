@@ -21,6 +21,7 @@ const ROWS = [
     [["L", "Shift L"], tr("다음 / 이전 렌즈", "Next / previous lens")],
     [[tr("범례", "Legend")], tr("눈금 위에 올리거나 끌어 그 구간만 보기", "Hover or drag the scale to show only that range")],
     [["R"], tr("자원 보이기/숨기기", "Show or hide resources")],
+    [["P"], tr("게임: 오늘의 도전, 어디일까?, 수수께끼 도시, 맞대결", "Play: Daily challenge, Where is it?, Mystery city, Head to head")],
   ]],
   [tr("패널", "Panels"), [
     [["?"], tr("이 도움말", "This help")],
