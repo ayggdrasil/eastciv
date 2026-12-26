@@ -237,7 +237,8 @@ function boardHtml(rows) {
 
 /**
  * Wire the top-bar buttons (rendered by topbar.js with data-report="<key>") to the dropdown #yield-report.
- * opts: {nation, states, cities, lenses (array), lensVintage, onState(index), onCity(city), onLens(lensId)}
+ * opts: {nation, states, cities, lenses (array), lensVintage, whenReady(fn) (runs fn once states and cities are filled
+ * in), onState(index), onCity(city), onLens(lensId)}
  */
 export function initYieldReports(opts) {
   const bar = document.getElementById("yields");
@@ -252,7 +253,7 @@ export function initYieldReports(opts) {
     return cache.get(key);
   };
   let current = null; // {key, btn, rep}
-  let tab = opts.states?.length ? "states" : "metros"; // remembered across reports
+  let tab = "states"; // remembered across reports; render() falls back to "metros" without state rankings
   let mode = "abs";
   let expanded = false;
 
@@ -380,7 +381,7 @@ export function initYieldReports(opts) {
     const btn = e.target.closest("[data-report]");
     if (!btn) return;
     if (current?.btn === btn) close();
-    else open(btn.dataset.report, btn);
+    else opts.whenReady(() => open(btn.dataset.report, btn));
   });
 
   pop.addEventListener("click", (e) => {
@@ -482,7 +483,7 @@ export function initYieldReports(opts) {
   return {
     open(key) {
       const btn = buttons().find((b) => b.dataset.report === key);
-      if (btn) open(key, btn);
+      if (btn) opts.whenReady(() => open(key, btn));
     },
     close,
     toggle(key) {

@@ -60,7 +60,7 @@ export function showHtmlTooltip(mx, my, content) {
 }
 
 export function showCityTooltip(mx, my, city) {
-  show(mx, my, `<b>${esc(city.full)}</b><br><span class="muted">${tr("누르면 도시가 열립니다", "Click to open the city")}</span>`);
+  show(mx, my, `<b>${esc(city.full || city.name)}</b><br><span class="muted">${tr("누르면 도시가 열립니다", "Click to open the city")}</span>`);
 }
 
 function show(mx, my, html) {

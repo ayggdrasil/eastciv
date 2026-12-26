@@ -8,28 +8,33 @@ const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").nor
 const MAX = 8;
 
 /**
- * opts: {cities, states (list of {name, abbr, population?}), onPick({kind:'city'|'state', city?, index?})}
+ * opts: {cities, states() → list of {name, abbr, population?}, onPick({kind:'city'|'state', city?, index?})}
+ * refresh() reads both again (full names and populations arrive after the first frame).
  */
 export function initSearch(opts) {
   const input = document.getElementById("search-input");
   const box = document.getElementById("search-results");
-  if (!input || !box) return { focus() {}, close() {}, get isOpen() { return false; } };
+  if (!input || !box) return { focus() {}, close() {}, refresh() {}, get isOpen() { return false; } };
   // The full placeholder only fits the wide search box; narrower ones say just "Search".
   const narrow = matchMedia("(max-width: 1120px)");
   const setPlaceholder = () => (input.placeholder = narrow.matches ? tr("검색", "Search") : tr("도시·지역 검색 (한글·영어)", "Search cities and regions"));
   setPlaceholder();
   narrow.addEventListener?.("change", setPlaceholder);
 
-  const entries = [];
-  for (const c of opts.cities || []) {
-    entries.push({ kind: "city", city: c, name: c.name, n: norm(c.name), full: norm(`${c.full} ${c.name_en || ""}`), pop: c.population || 0,
-      sub: c.full || "", label: c.name });
+  let entries = [];
+  function refresh() {
+    entries = [];
+    for (const c of opts.cities || []) {
+      entries.push({ kind: "city", city: c, name: c.name, n: norm(c.name), full: norm(`${c.full || ""} ${c.name_en || ""}`), pop: c.population || 0,
+        sub: c.full || "", label: c.name });
+    }
+    opts.states().forEach((s, index) => {
+      if (!s) return;
+      entries.push({ kind: "state", index, name: s.name, n: norm(s.name), full: norm(`${s.abbr} ${s.name_en || ""}`), abbr: (s.abbr || "").toLowerCase(),
+        pop: s.population || 0, sub: `${tr("성·도", "Province")}${s.country ? " · " + (COUNTRY_SHORT[s.country] || s.country) : ""}`, label: s.name });
+    });
   }
-  (opts.states || []).forEach((s, index) => {
-    if (!s) return;
-    entries.push({ kind: "state", index, name: s.name, n: norm(s.name), full: norm(`${s.abbr} ${s.name_en || ""}`), abbr: (s.abbr || "").toLowerCase(),
-      pop: s.population || 0, sub: `${tr("성·도", "Province")}${s.country ? " · " + (COUNTRY_SHORT[s.country] || s.country) : ""}`, label: s.name });
-  });
+  refresh();
 
   let results = [];
   let sel = -1;
@@ -162,6 +167,7 @@ export function initSearch(opts) {
       input.blur();
     },
     query,
+    refresh,
     get isOpen() { return document.activeElement === input || !box.hidden; },
   };
 }

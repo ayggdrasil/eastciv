@@ -103,7 +103,7 @@ export function initPedia(data) {
       <p>Click any land hex without a city to open its province. A province's numbers are the sum of all the hexes inside it, so rural areas count too
       (population: GHS-POP 2025, GDP: Kummu et al. 2025). <b>Ranks</b> are among the ${data.world.states.length} provinces on the map.</p>
       <p>An area smaller than a hex (a capital or a small island) gets the one hex that holds most of its pixels.</p>
-      ${data.states ? "" : `<p class="muted">This data build has no states.json, so province panels show names and cities only.</p>`}` : `
+      ${data.states.length ? "" : `<p class="muted">This data build has no states.json, so province panels show names and cities only.</p>`}` : `
       ${h2("terrain", "🗺️", "나라와 성·도")}
       <table>${countries.map((c) => `<tr><td class="nm"><span class="swatch" style="background:${esc(c.color)}"></span><b>${esc(c.emblem)} ${esc(c.name)}</b></td>
         <td>${esc(String(c.states?.length || 0))}개 성·도 · 인구 ${(c.population / 1e6).toFixed(1)}백만 · GDP(PPP) $${(c.gdp / 1e12).toFixed(2)}조
@@ -111,9 +111,9 @@ export function initPedia(data) {
       <p>도시가 없는 육지를 누르면 그 성·도가 열립니다. 성·도의 숫자는 그 안의 육각형을 모두 더한 값이라 농촌도 들어갑니다
       (인구: GHS-POP 2025, GDP: Kummu 외 2025). <b>순위</b>는 지도의 ${data.world.states.length}개 성·도 가운데의 순위입니다.</p>
       <p>육각형보다 작은 지역(수도나 작은 섬)은 그 지역 픽셀을 가장 많이 담은 육각형 하나를 받습니다.</p>
-      ${data.states ? "" : `<p class="muted">이 빌드에는 states.json이 없어 지역 패널에 이름과 도시만 나옵니다.</p>`}`,
+      ${data.states.length ? "" : `<p class="muted">이 빌드에는 states.json이 없어 지역 패널에 이름과 도시만 나옵니다.</p>`}`,
     Terrain: () => {
-      const t = data.w?.tables || resolveTables(data.world.tables);
+      const t = resolveTables(data.world.tables);
       const hasCover = Array.isArray(data.world.cover);
       const row = (x) => `<tr><td class="nm">${x.color ? `<span class="swatch" style="background:${esc(x.color)}"></span>` : ""}${
         COVER_ICON[x.key] ? icon(COVER_ICON[x.key], "", { size: 15 }) + " " : ""}<b>${esc(x.name)}</b></td><td>${esc(x.rule || "")}</td></tr>`;

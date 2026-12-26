@@ -1,5 +1,5 @@
 import { Camera } from "./camera.js";
-import { prepareWorld, applyLens, stateIndex } from "./world.js";
+import { prepareWorld, prepareResources, applyLens, stateIndex } from "./world.js";
 import * as mapRender from "./render/map.js";
 import { drawBanners } from "./render/banners.js";
 import { renderTopbar } from "./ui/topbar.js";
@@ -21,27 +21,42 @@ import { initShare } from "./app/share.js";
 import { initHelp } from "./app/help.js";
 import { REGION, REGION_INFO, initRegionPicker, setRegionData, switchLang } from "./region.js";
 import { EN, tr, translateData } from "./i18n.js";
+import { unpackStart, unpackRivers } from "./start.js";
 
 const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
 
-// English pages swap the data's Korean text for English as each file loads (i18n.js, tools/translate_data.py).
-const DATA_EN = EN ? fetch(`data/${REGION}/en.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+async function fetchJSON(name) {
+  const r = await fetch(`data/${REGION}/${name}.json`);
+  if (!r.ok) throw new Error(`data/${REGION}/${name}.json: HTTP ${r.status}`);
+  return r.json();
+}
+
+// All the first frame needs, in this page's language (tools/pack_start.py). The page preloads it.
+const START = fetchJSON(EN ? "start.en" : "start");
+
+// English pages swap the data's Korean text for English as each full file loads (i18n.js, tools/translate_data.py).
+let dataEn = null;
+const loadEn = () => (dataEn ??= fetchJSON("en").catch(() => null));
 
 async function loadJSON(name, optional = false) {
   try {
-    const r = await fetch(`data/${REGION}/${name}.json`);
-    if (!r.ok) throw new Error(`data/${REGION}/${name}.json: HTTP ${r.status}`);
-    const data = await r.json();
-    if (!EN) return data;
-    const en = await DATA_EN;
-    return translateData(data, en?.strings, en?.files?.[name]);
+    const [data, en] = await Promise.all([fetchJSON(name), EN ? loadEn() : null]);
+    return en ? translateData(data, en.strings, en.files?.[name]) : data;
   } catch (err) {
     if (optional) return null;
     throw err;
   }
 }
 
-// Optional data files (docs/DATA_CONTRACTS.md). Small map-layer files are fetched right after the first frame; the
+/** The full files behind the start file. */
+async function fetchDetails() {
+  const [cities, nation, states, sources, resources, rivers] = await Promise.all([
+    loadJSON("cities"), loadJSON("nation"), loadJSON("states", true), loadJSON("sources", true), loadJSON("resources", true), fetchJSON("rivers"),
+  ]);
+  return { cities, nation, states, sources, resources, rivers };
+}
+
+// Optional data files (docs/DATA_CONTRACTS.md). Small map-layer files are fetched once the details are in; the
 // others only when something asks for them (app.loadData(name)). A missing file (404) loads as null.
 const EAGER_DATA = ["infrastructure", "military", "wonders", "trade"];
 const DATA_NAME = /^[a-z0-9_-]+$/;
@@ -55,23 +70,25 @@ const CACHE_MARGIN = 160; // css px of map rendered beyond each edge of the view
 const PAN_LEAD = 0.6; // a pan that runs off the cache re-renders it shifted this share of the margin ahead
 const DOUBLE_MS = 260;
 const SELECT_ANIM_MS = 33; // ~30 fps while a state's border highlight animates
+const NO_YIELDS = []; // the city plates have no yields row until cities.json is in
 const isMobile = () => matchMedia("(max-width: 700px)").matches;
 
 async function main() {
-  const [world, cities, nation, lenses, sources, resources, statesData] = await Promise.all([
-    loadJSON("world"), loadJSON("cities"), loadJSON("nation"),
-    loadJSON("lenses", true), loadJSON("sources", true), loadJSON("resources", true), loadJSON("states", true),
-  ]);
+  const { world, cities, nation, lenses: lensFile } = unpackStart(await START);
+  // The start file has the map, the city plates and the totals. Everything else about them comes after the first frame
+  // and is filled into these same objects (loadDetails).
+  const states = [], sources = [];
+  const data = { world, cities, states, nation, lenses: lensFile, resources: null, sources, counties: null };
+  const details = fetchDetails(); // asked for now, used once the map is up
+  let detailed = false;
   setRegionData(world, nation);
-  const lensFile = lenses && Array.isArray(lenses.lenses) ? lenses : { vintage: "", groups: [], lenses: [] };
-  const w = prepareWorld(world, cities, { resources });
+  const w = prepareWorld(world, cities);
   const state = {
-    cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: !!w.resources,
+    cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: false,
     highlight: null, // {cells?, cities?, states?, resources?, dimOthers?, color?} (render/overlays.js)
     resourceFilter: null, // {types?: Set<typeId>, minValue?: number}
     namesOff: false, // true: nothing on the map says what a place is (no banners, labels, layer plaques, tooltips); ext/play
   };
-  const states = Array.isArray(statesData) ? statesData : null;
   const lensById = new Map(lensFile.lenses.map((l) => [l.id, l]));
   const cityById = new Map(cities.map((c) => [c.id, c]));
   const overlays = []; // app.registerOverlay(), sorted by z
@@ -106,7 +123,7 @@ async function main() {
     requestDraw();
     url.schedule();
   });
-  const pedia = initPedia({ world, nation, lenses: lensFile, sources: sources || [], w, resources, states });
+  const pedia = initPedia(data);
   const help = initHelp();
 
   // --- static layer cache ----------------------------------------------------------------------------------------
@@ -247,13 +264,13 @@ async function main() {
     const s = cam.scale;
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cam.w / 2 - cam.x * s), dpr * (cam.h / 2 - cam.y * s));
     drawOverlay(ctx, cam, w, state);
-    if (state.highlight) drawHighlight(ctx, cam, w, state, { resourceHits: cache.hits.resources, items: resources?.items, cityById });
+    if (state.highlight) drawHighlight(ctx, cam, w, state, { resourceHits: cache.hits.resources, items: data.resources?.items, cityById });
     if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMax: 100 });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Plates of cities beside an open dock stay clear of it (desktop docks only; phones use a bottom sheet).
     const d = isMobile() ? null : dockState();
     state.bannerBounds = d && d.open ? { x0: d.l, x1: cam.w - d.r } : null;
-    hits = state.namesOff ? [] : drawBanners(ctx, cam, w, state, nation.yields, nation);
+    hits = state.namesOff ? [] : drawBanners(ctx, cam, w, state, detailed ? nation.yields : NO_YIELDS, nation);
     if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMin: 100 });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     minimap.draw();
@@ -501,7 +518,7 @@ async function main() {
 
   // --- lens ------------------------------------------------------------------------------------------------------
   const dock = initLensDock({
-    lenses: lensFile, sources: sources || [], w,
+    lenses: lensFile, sources, w,
     onPick: (lens) => setLens(lens),
     onBand: (band) => setBand(band),
   });
@@ -513,7 +530,22 @@ async function main() {
     requestAnimationFrame(() => { minimapQueued = false; minimap.rebuild(); });
   };
 
+  let wantedLens = null; // the lens asked for last; state.lens follows as soon as its values are here
   function setLens(lens) {
+    wantedLens = lens;
+    if (lens && !lens.values) {
+      toast(tr(`${lens.name} 렌즈를 받는 중…`, `Loading the ${lens.name} lens…`));
+      loadLens(lens.id).then(() => {
+        if (wantedLens === lens) setLens(lens);
+      }, (err) => {
+        console.error(err);
+        if (wantedLens !== lens) return;
+        wantedLens = state.lens;
+        events.emit("lens", state.lens); // whoever showed the new lens as chosen goes back
+        toast(tr(`${lens.name} 렌즈를 받지 못했습니다`, `Couldn't load the ${lens.name} lens`));
+      });
+      return;
+    }
     const changed = lens !== state.lens;
     state.lens = lens;
     state.band = null;
@@ -540,7 +572,7 @@ async function main() {
     announceEl.textContent = "";
     setTimeout(() => (announceEl.textContent = text), 30);
   };
-  const stateName = (idx) => states?.[idx]?.name || w.raw.states[idx]?.name || tr("지역", "region");
+  const stateName = (idx) => states[idx]?.name || w.raw.states[idx]?.name || tr("지역", "region");
 
   function describeCanvas() {
     const parts = [tr("한국·중국·일본·러시아·몽골의 육각형 지도", `Hex map of ${REGION_INFO.name}`), state.lens ? tr(`${state.lens.name} 렌즈로 색칠`, `colored by the ${state.lens.name} lens`) : tr("지형 보기", "terrain view")];
@@ -559,6 +591,7 @@ async function main() {
 
   function selectCity(city, { fly = true } = {}) {
     if (!city) return clearSelection();
+    if (!detailed) return whenDetailed(() => selectCity(city, { fly }));
     state.selectedCity = city;
     state.selectedState = null;
     app.panels.city(city, panelCtx());
@@ -569,6 +602,7 @@ async function main() {
 
   function selectState(idx, { fly = false } = {}) {
     if (idx == null || !w.raw.states[idx]) return clearSelection();
+    if (!detailed) return whenDetailed(() => selectState(idx, { fly }));
     state.selectedCity = null;
     state.selectedState = idx;
     app.panels.state(idx, panelCtx());
@@ -578,6 +612,7 @@ async function main() {
   }
 
   function clearSelection() {
+    waiting = null;
     const had = state.selectedCity || state.selectedState != null;
     state.selectedCity = null;
     state.selectedState = null;
@@ -596,7 +631,7 @@ async function main() {
     if (sig !== lastSelSig) {
       lastSelSig = sig;
       events.emit("select", state.selectedCity ? { kind: "city", city: state.selectedCity }
-        : state.selectedState != null ? { kind: "state", index: state.selectedState, state: states?.[state.selectedState] ?? null, info: w.raw.states[state.selectedState] }
+        : state.selectedState != null ? { kind: "state", index: state.selectedState, state: states[state.selectedState] ?? null, info: w.raw.states[state.selectedState] }
           : null);
     }
   }
@@ -613,19 +648,20 @@ async function main() {
     const k = stateIndex(w, t.toUpperCase());
     if (k >= 0) return k;
     const name = t.toLowerCase().replace(/[_+]/g, " ");
-    return w.raw.states.findIndex((st, i) => (states?.[i]?.name || st.name || "").toLowerCase() === name);
+    return w.raw.states.findIndex((st, i) => (states[i]?.name || st.name || "").toLowerCase() === name);
   }
   let stateHashRef = null; // {idx, raw}: the form of the #state value the current selection came from
   const url = createHashState({
     // A flight is not "busy": read() reports its destination. Pans and wheel zooms are, until they settle.
-    busy: () => cam.moving && !cam.flight && !held.size,
+    // Until the extensions are in, the hash may name things that are still on their way (a city, a game): leave it alone.
+    busy: () => !app.extensions || (cam.moving && !cam.flight && !held.size),
     read() {
       const sel = state.selectedCity ? { city: state.selectedCity.id }
         : state.selectedState != null ? {
           state: stateHashRef && stateHashRef.idx === state.selectedState ? stateHashRef.raw : w.raw.states[state.selectedState]?.fips,
         } : {};
       return {
-        lens: state.lens?.id || null,
+        lens: wantedLens?.id || null,
         ...sel,
         // at = [x km, y km, log2(scale / home-fit scale)]; during a flight, where it will land.
         at: userMoved ? (cam.flight ? [cam.flight.x1, cam.flight.y1, Math.log2(cam.flight.s1 / fitScale())]
@@ -634,7 +670,7 @@ async function main() {
     },
     apply(p, { initial }) {
       const lens = p.lens ? lensById.get(p.lens) || null : null;
-      if (lens !== state.lens || state.band) setLens(lens);
+      if (lens !== wantedLens || state.band) setLens(lens);
       if (lens) dock.remember(lens.id);
       const city = p.city ? cities.find((c) => c.id === p.city) : null;
       const sIdx = p.state ? stateFromHash(p.state) : -1;
@@ -681,7 +717,7 @@ async function main() {
 
   const search = initSearch({
     cities,
-    states: w.raw.states.map((s, i) => ({ name: states?.[i]?.name || s.name, abbr: s.abbr, population: states?.[i]?.population })),
+    states: () => w.raw.states.map((s, i) => ({ name: states[i]?.name || s.name, abbr: s.abbr, population: states[i]?.population })),
     onPick(r) {
       if (r.kind === "city") selectCity(r.city, { fly: true });
       else selectState(r.index, { fly: true });
@@ -754,7 +790,7 @@ async function main() {
     c.setTransform(1, 0, 0, 1, 0, 0);
     shareVignette(c, W, H, snap, k);
     c.setTransform(k, 0, 0, k, 0, 0);
-    drawBanners(c, snap, w, shot, nation.yields, nation);
+    drawBanners(c, snap, w, shot, detailed ? nation.yields : NO_YIELDS, nation);
     c.setTransform(1, 0, 0, 1, 0, 0);
     return true;
   }
@@ -795,7 +831,7 @@ async function main() {
   const share = initShare({
     button: document.getElementById("btn-share"),
     getInfo: shareInfo,
-    beforeCopy: () => url.flush(),
+    beforeCopy: () => app.extensions && url.flush(),
     fileName: () => {
       const sel = shareInfo().selection;
       return `eastciv-${state.lens?.id || "terrain"}${sel ? "-" + slug(sel.name) : ""}.png`;
@@ -812,36 +848,35 @@ async function main() {
 
   // National reports under the top-bar stats.
   const reports = initYieldReports({
-    nation, states, cities, lenses: lensFile.lenses, lensVintage: lensFile.vintage,
+    nation, states, cities, lenses: lensFile.lenses, lensVintage: lensFile.vintage, whenReady: whenDetailed,
     // A row picked from a report opens the place's panel; keyboard focus follows it there.
     onState: (idx) => { selectState(idx, { fly: true }); focusPanel(); },
     onCity: (city) => { selectCity(city, { fly: true }); focusPanel(); },
     onLens: (id) => {
       const lens = lensById.get(id);
       if (!lens) return;
-      if (lens !== state.lens) setLens(lens);
+      if (lens !== wantedLens) setLens(lens);
       dock.remember(lens.id);
     },
   });
 
   document.getElementById("btn-help").onclick = () => help.toggle();
-  document.getElementById("btn-pedia").onclick = () => pedia.open();
+  document.getElementById("btn-pedia").onclick = () => whenDetailed(() => pedia.open());
 
   // --- resources toggle + minimap toggle -------------------------------------------------------------------------
-  const resBtn = document.getElementById("btn-res");
-  if (resBtn) {
+  const resBtn = document.getElementById("btn-res"); // shown once the resources are in (loadDetails)
+  const syncResBtn = () => {
     resBtn.hidden = !w.resources;
+    resBtn.classList.toggle("active", state.showResources);
+    resBtn.setAttribute("aria-pressed", String(state.showResources));
+  };
+  if (resBtn) {
     resBtn.innerHTML = `${icon("resources", "⛏️", { size: 15 })}<span>${tr("자원", "Resources")}</span>`;
-    const sync = () => {
-      resBtn.classList.toggle("active", state.showResources);
-      resBtn.setAttribute("aria-pressed", String(state.showResources));
-    };
     resBtn.onclick = () => {
       state.showResources = !state.showResources;
-      sync();
+      syncResBtn();
       requestDraw();
     };
-    sync();
   }
   const mmBtn = document.getElementById("btn-minimap");
   if (mmBtn) {
@@ -1134,7 +1169,7 @@ async function main() {
     else if (k === "l") {
       const all = [null, ...lensFile.lenses];
       const step = e.shiftKey ? -1 : 1;
-      setLens(all[(all.indexOf(state.lens) + step + all.length) % all.length]);
+      setLens(all[(all.indexOf(wantedLens) + step + all.length) % all.length]);
     } else if (k === "r" && w.resources) resBtn?.click();
   });
   window.addEventListener("keyup", (e) => {
@@ -1144,6 +1179,49 @@ async function main() {
   window.addEventListener("blur", () => { held.clear(); updatePan(); });
   window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", () => !document.hidden && resize());
+
+  // --- the rest of the data --------------------------------------------------------------------------------------
+  let waiting = null; // what was asked for last (a city, a report…) while its data was still on its way
+  function whenDetailed(fn) {
+    if (detailed) return fn();
+    waiting = fn;
+    toast(tr("자세한 자료를 받는 중…", "Loading the details…"));
+  }
+
+  /** Fill the full data into the objects the first frame was drawn from, then run what was waiting for it. */
+  async function loadDetails() {
+    const [full] = await Promise.all([details, loadLens("density")]); // the City View estimates residents from that lens
+    cities.forEach((c, i) => Object.assign(c, full.cities[i]));
+    nation.countries.forEach((c, i) => Object.assign(c, full.nation.countries[i]));
+    states.push(...(full.states || []));
+    sources.push(...(full.sources || []));
+    world.rivers = unpackRivers(full.rivers);
+    data.resources = full.resources;
+    w.resources = prepareResources(full.resources);
+    state.showResources = !!w.resources;
+    if (resBtn) syncResBtn();
+    search.refresh();
+    dock.render(state.lens, state.band); // the legend names its source
+    detailed = true;
+    cache.key = null;
+    requestDraw();
+    EAGER_DATA.forEach((n) => loadData(n));
+    const fn = waiting;
+    waiting = null;
+    fn?.();
+  }
+
+  const lensLoads = new Map(); // id → Promise<lens>
+  /** A map lens with its value per hex (null if there is no such lens). */
+  function loadLens(id) {
+    const lens = lensById.get(id);
+    if (!lens) return Promise.resolve(null);
+    if (!lensLoads.has(id)) {
+      lensLoads.set(id, fetchJSON(`lens/${id}`).then((values) => Object.assign(lens, { values })));
+      lensLoads.get(id).catch(() => lensLoads.delete(id)); // picking it again tries again
+    }
+    return lensLoads.get(id);
+  }
 
   // --- extension API ---------------------------------------------------------------------------------------------
   // The `app` object handed to ext/*/install(app) and exposed as window.__app. See the README of this API in
@@ -1181,8 +1259,9 @@ async function main() {
   }
   Object.assign(app, {
     // data. Optional files arrive via loadData(name) (and the "data" event); see docs/DATA_CONTRACTS.md.
-    data: { world, cities, states, nation, lenses: lensFile, resources, sources: sources || [], counties: null },
+    data,
     loadData,
+    loadLens,
     loadCounties: () => loadData("counties"),
     w, cam, state, cityById, lensById,
     // drawing
@@ -1229,7 +1308,7 @@ async function main() {
     clearSelection,
     setLens(ref) {
       const lens = ref == null ? null : typeof ref === "string" ? lensById.get(ref) || null : ref;
-      if (lens !== state.lens) setLens(lens);
+      if (lens !== wantedLens) setLens(lens);
       // A mode's own lens (an advisor colouring the map) shows on the lens button but does not take a quick slot.
       if (lens && !modes.mode) dock.remember(lens.id);
     },
@@ -1263,6 +1342,7 @@ async function main() {
   Object.defineProperties(app, {
     mode: { get: () => modes.mode, enumerable: true }, // name of the active mode or null
     modeParams: { get: () => modes.modeParams, enumerable: true },
+    lens: { get: () => wantedLens, enumerable: true }, // the lens chosen last; state.lens is the one drawn (its values may still be loading)
   });
   window.__app = app;
 
@@ -1283,14 +1363,13 @@ async function main() {
   dock.render(null, null);
   url.applyCurrent(true); // after the home fit, so "at" zoom is relative to it
   document.getElementById("loading").remove();
-  // Small optional map-layer files load once the first frame is on screen (extensions can await app.loadData).
-  // (A timer backs up the frame callback, which never fires while the page is in a background tab.)
-  let eagerKicked = false;
-  const kickEager = () => { if (!eagerKicked) { eagerKicked = true; EAGER_DATA.forEach((n) => loadData(n)); } };
-  requestAnimationFrame(() => setTimeout(kickEager, 0));
-  setTimeout(kickEager, 400);
-  // Extensions load after the first frame is on its way; a missing extension folder is fine.
-  installExtensions(app);
+  try {
+    // Extensions (the games, the City View, the advisors, map layers) read the full data, so they start after it.
+    await installExtensions(app, loadDetails());
+  } catch (err) {
+    console.error(err);
+    toast(tr("자세한 자료를 받지 못했습니다. 페이지를 다시 열어 주세요.", "Couldn't load the details. Please open the page again."));
+  }
 }
 
 main().catch((err) => {

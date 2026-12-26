@@ -145,9 +145,9 @@ export function mount(ctx) {
   let fm = "agri";
   segmented(fBody, { label: tr("지표", "Measure"), value: fm, options: [{ value: "agri", label: tr("1차 산업 비중", "Agriculture share") }, { value: "paddy", label: tr("논 비율", "Paddy share") }], onChange: (v) => { fm = v; drawFood(); } });
   fBody.appendChild(fHost);
-  const paddyLens = app.lensById?.get("paddy");
   const paddyOf = new Map();
-  if (paddyLens) {
+  app.loadLens("paddy").then((paddyLens) => {
+    if (!paddyLens) return;
     const sum = new Map(), cnt = new Map();
     for (let i = 0; i < w.grid.size; i++) {
       const o = owner[i];
@@ -155,7 +155,8 @@ export function mount(ctx) {
       if (o >= 0 && fin(v)) { sum.set(o, (sum.get(o) || 0) + v); cnt.set(o, (cnt.get(o) || 0) + 1); }
     }
     for (const [o, s] of sum) paddyOf.set(o, s / cnt.get(o));
-  }
+    if (fm === "paddy") drawFood();
+  }, (err) => console.error(err)); // the ranking then stays empty
   function drawFood() {
     fHost.innerHTML = "";
     const f = fm === "agri" ? (r) => r.v.agri_share : (r) => paddyOf.get(r.ref) ?? null;

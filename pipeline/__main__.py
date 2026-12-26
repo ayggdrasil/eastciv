@@ -165,11 +165,13 @@ def cmd_build(names, force=False, with_deps=False, builders=None):
 
 
 def cmd_translate() -> None:
-    """Refresh web/data/<region>/en.json (the English text of the region's data) after a build."""
+    """After a build, refresh web/data/<region>/en.json (the English text of the region's data) and, from both, the small
+    files the page starts from (start.json, start.en.json, lens/, rivers.json)."""
     from .core.region import REGION
 
-    tool = Path(__file__).resolve().parents[1] / "tools" / "translate_data.py"
-    subprocess.run([sys.executable, str(tool), REGION], check=True)
+    tools = Path(__file__).resolve().parents[1] / "tools"
+    for tool in ("translate_data.py", "pack_start.py"):
+        subprocess.run([sys.executable, str(tools / tool), REGION], check=True)
 
 
 def cmd_check() -> int:

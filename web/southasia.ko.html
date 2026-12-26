@@ -14,9 +14,57 @@
   <meta property="og:description" content="실제 경제·지형 데이터를 4X 전략 게임 지도처럼 그린 시각화 (UN, GHSL, 세계은행, ESA, USGS, Natural Earth). 미국은 Andrej Karpathy의 원작 usaciv.">
   <meta property="og:image" content="og-image.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="css/style.css">
+  <!-- start-up files (tools/region_pages.py writes this list) -->
+  <link rel="preload" as="fetch" crossorigin href="data/southasia/start.json">
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/render/snapshot.js">
+  <link rel="modulepreload" href="js/camera.js">
+  <link rel="modulepreload" href="js/world.js">
+  <link rel="modulepreload" href="js/render/map.js">
+  <link rel="modulepreload" href="js/render/banners.js">
+  <link rel="modulepreload" href="js/ui/topbar.js">
+  <link rel="modulepreload" href="js/ui/tooltip.js">
+  <link rel="modulepreload" href="js/ui/lenses.js">
+  <link rel="modulepreload" href="js/ui/cityPanel.js">
+  <link rel="modulepreload" href="js/ui/statePanel.js">
+  <link rel="modulepreload" href="js/ui/infoPanel.js">
+  <link rel="modulepreload" href="js/ui/pedia.js">
+  <link rel="modulepreload" href="js/ui/yieldReport.js">
+  <link rel="modulepreload" href="js/ui/minimap.js">
+  <link rel="modulepreload" href="js/ui/icon.js">
+  <link rel="modulepreload" href="js/app/search.js">
+  <link rel="modulepreload" href="js/app/api.js">
+  <link rel="modulepreload" href="js/render/overlays.js">
+  <link rel="modulepreload" href="js/ext/index.js">
+  <link rel="modulepreload" href="js/app/share.js">
+  <link rel="modulepreload" href="js/app/help.js">
+  <link rel="modulepreload" href="js/region.js">
+  <link rel="modulepreload" href="js/i18n.js">
+  <link rel="modulepreload" href="js/start.js">
+  <link rel="modulepreload" href="js/hex.js">
+  <link rel="modulepreload" href="js/terrain.js">
+  <link rel="modulepreload" href="js/color.js">
+  <link rel="modulepreload" href="js/icons.js">
+  <link rel="modulepreload" href="js/render/art/terrain.js">
+  <link rel="modulepreload" href="js/render/art/city.js">
+  <link rel="modulepreload" href="js/render/art/water.js">
+  <link rel="modulepreload" href="js/render/art/lod.js">
+  <link rel="modulepreload" href="js/ext/cityView/fmt.js">
+  <link rel="modulepreload" href="js/format.js">
+  <link rel="modulepreload" href="js/app/urlstate.js">
+  <link rel="modulepreload" href="js/render/art/sprites.js">
+  <!-- /start-up files -->
+  <style>
+    #loading {
+      position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; background: #0c2238; color: #ecd08e;
+      font: 22px "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .2em; text-transform: uppercase;
+    }
+  </style>
 </head>
 <body>
+  <!-- First, with its own styles above: it shows while the stylesheet is still on its way. -->
+  <div id="loading">땅을 측량하는 중…</div>
+  <link rel="stylesheet" href="css/style.css">
   <header id="topbar">
     <button type="button" id="brand" class="brand" aria-haspopup="menu" aria-expanded="false" aria-controls="region-pop" title="지도 고르기: 세계 · 동북아 · 동남아 · 남아시아 · 유럽 · 중동 · 아프리카 · 미국(원작)"><span class="brand-emblem" aria-hidden="true">🌐</span><span class="brand-text">남아시아</span><span class="brand-caret" aria-hidden="true">▾</span></button>
     <div id="yields" class="yields" aria-label="지역 전체 산출량"></div>
@@ -73,7 +121,6 @@
     <div class="help-card panel" role="dialog" aria-modal="true" aria-labelledby="help-title"></div>
   </div>
 
-  <div id="loading">땅을 측량하는 중…</div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

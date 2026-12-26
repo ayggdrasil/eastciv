@@ -201,15 +201,15 @@ export function install(app) {
        *  viewer had is restored on exit, unless they have picked another one themselves since. */
       setLens(ref) {
         if (!a.lensSaved) {
-          a.lensSaved = { lens: app.state.lens, ours: new Set() };
+          a.lensSaved = { lens: app.lens, ours: new Set() };
           a.cleanup.push(() => {
-            const cur = app.state.lens;
+            const cur = app.lens;
             if (cur === a.lensSaved.lens || (cur && !a.lensSaved.ours.has(cur))) return;
             app.setLens(a.lensSaved.lens || null);
           });
         }
         app.setLens(ref);
-        if (app.state.lens) a.lensSaved.ours.add(app.state.lens);
+        if (app.lens) a.lensSaved.ours.add(app.lens);
       },
       switchTo,
       cleanup: (fn) => a.cleanup.push(fn),

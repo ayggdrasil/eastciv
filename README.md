@@ -38,7 +38,7 @@ Run it with `uv run python -m pipeline serve`. The rest of this README is in Kor
   위키데이터)을, 조합된 문장은 패턴을, 나머지 고정 문장은 `tools/i18n/phrases_en.json`을 씁니다. 이름 수정은
   `tools/i18n/names_en.json`, 한 파일 안에서만 다르게 읽는 낱말(렌즈 이름 '나라' = Country, 일본의 나라 = Nara)은
   `tools/i18n/context_en.json`에 둡니다.
-- `pipeline build`와 `pipeline all`은 끝에 번역표를 다시 만듭니다. 새 한국어 문장이 생기면 번역되지 않은 채 남고 그 수가
+- `pipeline build`와 `pipeline all`은 끝에 번역표와 첫 화면용 파일을 다시 만듭니다. 새 한국어 문장이 생기면 번역되지 않은 채 남고 그 수가
   출력됩니다: `uv run python tools/translate_data.py --missing missing.json`으로 목록을 뽑아 `phrases_en.json`에 더하세요.
 
 ## 여덟 개의 지도
@@ -188,7 +188,8 @@ web/          정적 사이트 (ES 모듈 + Canvas 2D, 프레임워크·빌드 �
   data/<지역>/  지역마다의 화면 데이터
   us/           Andrej Karpathy의 원작 usaciv (MIT, us/LICENSE.txt)
 tools/        devserver.py: 캐시 없는 개발 서버 · region_pages.py: 지도마다 영어·한국어 페이지 ·
-              translate_data.py + i18n/: 데이터의 영어 번역표(web/data/<지역>/en.json)
+              translate_data.py + i18n/: 데이터의 영어 번역표(web/data/<지역>/en.json) ·
+              pack_start.py: 첫 화면용 작은 파일(start.json, start.en.json, rivers.json, lens/)
 ```
 
 `web/dev/`의 미술 갤러리와 예고편 제작기는 미국판 그대로라 이 데이터로는 맞지 않는다(배포 묶음에서 빠진다).

@@ -395,7 +395,7 @@ export function install(app) {
   app.registerMode(MODE, {
     enter({ game } = {}) {
       app.clearSelection();
-      before = { lens: state.lens, resources: state.showResources };
+      before = { lens: app.lens, resources: state.showResources };
       app.setLens(null);
       state.showResources = false;
       state.namesOff = true;

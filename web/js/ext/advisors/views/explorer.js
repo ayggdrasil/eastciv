@@ -339,10 +339,10 @@ export async function mount(ctx) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "adv-lensbtn";
-      const on = app.state.lens?.id === lens.id;
+      const on = app.lens?.id === lens.id;
       b.setAttribute("aria-pressed", String(on));
       b.textContent = on ? tr(`${lens.name} 렌즈 보는 중`, `Showing ${lens.name} lens`) : tr(`${f.label}을(를) 지도 렌즈로`, `Show ${f.label} as the map lens`);
-      b.addEventListener("click", () => { app.setLens(app.state.lens?.id === lens.id ? null : lens.id); drawScatter(); });
+      b.addEventListener("click", () => { app.setLens(app.lens?.id === lens.id ? null : lens.id); drawScatter(); });
       lensRow.appendChild(b);
     }
     if (!lensFields.length) lensRow.innerHTML = `<span class="adv-note">${tr("이 열들에는 지도 렌즈가 없습니다: 올리거나 끌어서 지도에서 보세요.", "These columns have no map lens: hover or drag to see them on the map.")}</span>`;

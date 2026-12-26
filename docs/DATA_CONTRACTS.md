@@ -14,6 +14,22 @@ both sides. All coordinates are **map km**: Albers equal-area (Equal Earth on th
 Per-cell arrays have length `grid.cols * grid.rows`, with index `row * cols + col` (pointy-top, odd-r layout, see
 `pipeline/core/hexgrid.py` ⇄ `web/js/hex.js`). `null` always means "no data". Never write `0` as a stand-in for "unknown".
 
+## Start-up files (generated)
+
+The page draws its first frame from one small file and loads the full ones after it. `tools/pack_start.py` writes these from the
+files above (`pipeline build` and `all` run it last; rerun it after editing a data file by hand), and `tests/start.test.mjs` checks
+that they still say the same:
+
+* `start.json` (Korean) and `start.en.json` (English): `{version, region, world, cities, nation, lenses}`. `world` lacks `county` and
+  `counties`, has `elev` as steps from the previous cell, and its `rivers` are simplified to a tenth of a hex; `cities` have only
+  `id, name, country, capital, cell, population, growth`; `nation.countries` lack `wb`; `lenses` lack `values`.
+  `web/js/start.js` unpacks them. A field the first frame needs has to be in here; keep the world's file **under 550 kB gzipped**.
+* `rivers.json`: the exact lines of `world.json`'s `rivers`, `{unit (km), rivers: [[rank, x, y, dx, dy, ...]]}` in whole units.
+* `lens/<id>.json`: one lens's `values`, loaded when the lens is chosen (`app.loadLens(id)`).
+
+The browser no longer reads `world.json` and `lenses.json` themselves. Every page also lists its start file and start-up modules in
+`<link rel="preload">` / `modulepreload`; rerun `tools/region_pages.py` when `main.js`'s static imports change.
+
 ## Pipeline conventions
 
 * **Sources** (`pipeline/sources/*.py`) are discovered automatically: any `Source` subclass with `info = SourceInfo(...)`.
@@ -335,7 +351,7 @@ a `check(web_dir)` (see Pipeline conventions). Shared rules:
   or a `suppressed` count).
 * Rules that pick things (districts, wonders, routes) are published inside the file as text (`rule` / `rules`) so the UI
   and the Almanac can quote them.
-* **Loading** (browser): `infrastructure`, `military`, `wonders`, `trade` load eagerly right after the first frame (keep
+* **Loading** (browser): `infrastructure`, `military`, `wonders`, `trade` load once the core files are in (keep
   each **under ~300 kB**); `citizens`, `districts`, `disasters` load on demand with `app.loadData(name)`.
 
 ### citizens.json (lazy)
@@ -755,11 +771,12 @@ Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/
 `layers` (roads, rail, forts, ports, airports, wonders and trade routes). The API:
 
 **Data.**
-* `app.data.<name>`: the core files (`world`, `cities`, `states`, `nation`, `lenses`, `resources`, `sources`) are loaded
-  before anything runs. Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
+* `app.data.<name>`: the core files (`world`, `cities`, `states`, `nation`, `lenses`, `resources`, `sources`) are complete
+  before any extension is installed. A lens in `lenses` has no `values` until `app.loadLens(id) → Promise<lens | null>` (or
+  `app.setLens`) has loaded them; `density` always has. Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
 * `app.loadData(name) → Promise<data | null>`: loads `data/<name>.json` once (cached promise; later calls return the same
   promise) and sets `app.data[name]`. Emits `"data"` `{name, data}` when it arrives. `infrastructure`, `military`,
-  `wonders`, `trade` are requested automatically right after the first frame; `citizens`, `districts`, `disasters` (and
+  `wonders`, `trade` are requested automatically once the core files are in; `citizens`, `districts`, `disasters` (and
   `counties`) only when something calls `loadData`. `app.loadCounties()` = `app.loadData("counties")`.
 
 **Static map layers** (art that belongs in the cached map, drawn once per cache render):
